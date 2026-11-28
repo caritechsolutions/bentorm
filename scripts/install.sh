@@ -60,13 +60,13 @@ export DEBIAN_FRONTEND=noninteractive
 
 # ---------------------------------------------------------------- packages
 log "Installing base packages"
-apt-get update -qq
+apt-get update -qq --allow-releaseinfo-change
 apt-get install -y -qq software-properties-common ca-certificates curl git unzip lsb-release gnupg >/dev/null
 
 if ! php -v 2>/dev/null | grep -q "PHP 8.3"; then
   log "Adding PHP 8.3 repository (ondrej/php)"
   add-apt-repository -y ppa:ondrej/php >/dev/null 2>&1 || true
-  apt-get update -qq
+  apt-get update -qq --allow-releaseinfo-change
 fi
 
 log "Installing PHP 8.3, nginx, MySQL 8, Redis"
