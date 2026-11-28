@@ -48,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final Set<String> _features = {};
   List<PaymentCard> _cards = const [];
   String _payment = 'cash'; // 'cash' or a card id
+  bool _paymentChosen = false; // the rider picked a method themselves this session
   bool _requesting = false;
   bool _started = false;
   List<Order> _orders = const [];
@@ -213,7 +214,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       setState(() {
         _cards = cards.where((c) => c.usable).toList();
-        if (_payment != 'cash' && !_cards.any((c) => c.id == _payment)) _payment = 'cash';
+        if (_payment != 'cash' && !_cards.any((c) => c.id == _payment)) {
+          _payment = 'cash';
+          _paymentChosen = false;
+        }
+        // Until the rider picks something else, pay with their default card (cash when they have none).
+        if (!_paymentChosen) _payment = _defaultPayment;
       });
     } on ApiException {
       // Cash still works.
@@ -339,9 +345,69 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Quote? get _quoteSelected => _estimate?.quotes.where((q) => q.vehicleType == _selected).firstOrNull;
 
+  /// The rider's default card, or cash when they have no card.
+  String get _defaultPayment => _cards.isEmpty ? 'cash' : (_cards.where((c) => c.isDefault).firstOrNull ?? _cards.first).id;
+
+  /// Before booking, riders with a saved card confirm how they'll pay (their current choice is preselected).
+  /// Returns false if they backed out.
+  Future<bool> _confirmPayment(Quote q) async {
+    if (_cards.isEmpty) return true; // cash is the only way to pay
+    var picked = _payment;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SafeArea(
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text('How would you like to pay?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              ),
+              for (final c in _cards)
+                ListTile(
+                  key: Key('pay-with-${c.id}'),
+                  leading: const Icon(Icons.credit_card),
+                  title: Text(c.label),
+                  subtitle: Text(picked == c.id ? 'We hold ${money(q.holdAmount, q.currency)} and charge the final fare' : 'Expires ${c.expiry}'),
+                  trailing: Icon(picked == c.id ? Icons.radio_button_checked : Icons.radio_button_off, color: picked == c.id ? Brand.blue : Colors.black38),
+                  onTap: () => setSheet(() => picked = c.id),
+                ),
+              ListTile(
+                key: const Key('pay-with-cash'),
+                leading: const Icon(Icons.payments_outlined),
+                title: const Text('Cash'),
+                subtitle: const Text('Pay the driver at the end of the ride'),
+                trailing: Icon(picked == 'cash' ? Icons.radio_button_checked : Icons.radio_button_off, color: picked == 'cash' ? Brand.blue : Colors.black38),
+                onTap: () => setSheet(() => picked = 'cash'),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FilledButton(
+                  key: const Key('confirm-payment'),
+                  onPressed: () => Navigator.pop(ctx, picked),
+                  child: Text('${_when == null ? 'Request' : 'Book'} · ${money(q.afterDiscount, q.currency)}'),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return false;
+    setState(() {
+      _payment = choice;
+      _paymentChosen = true;
+    });
+    return true;
+  }
+
   Future<void> _request() async {
     final q = _quoteSelected;
     if (q == null || _pickup == null || _dropoff == null) return;
+    if (!await _confirmPayment(q)) return;
+    if (!mounted) return;
     final api = AppScope.of(context).api;
     setState(() => _requesting = true);
     try {
@@ -499,9 +565,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (choice == '_manage') {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CardsScreen()));
       await _loadCards();
-      if (mounted && _payment == 'cash' && _cards.isNotEmpty) setState(() => _payment = (_cards.where((c) => c.isDefault).firstOrNull ?? _cards.first).id);
     } else {
-      setState(() => _payment = choice);
+      setState(() {
+        _payment = choice;
+        _paymentChosen = true;
+      });
     }
   }
 

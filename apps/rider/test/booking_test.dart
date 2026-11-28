@@ -32,6 +32,47 @@ Future<void> chooseOistins(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('with a saved card: default card preselected, booking asks how to pay, rider can switch to cash', (tester) async {
+    final card = (fixture('payment_methods_card') as List).first as Map<String, dynamic>;
+    final server = signedInServer()
+      ..on('GET /me/payment-methods', fixture('payment_methods_card'))
+      ..on('POST /fares/estimate', fixture('estimate'))
+      ..on('POST /trips', fixture('trip_created'), status: 201);
+    server.handle('GET /trips/${fixture('trip_created')['id']}', (_) => fixture('active_requested'));
+
+    await pumpApp(tester, server, location: MovingLocation());
+    await chooseOistins(tester);
+    expect(find.text('visa •••• 4242'), findsOneWidget, reason: 'the default card is selected without the rider doing anything');
+
+    // Request asks first; nothing is booked until the rider confirms.
+    await tapKey(tester, 'request');
+    expect(find.text('How would you like to pay?'), findsOneWidget);
+    expect(server.calls('POST /trips'), isEmpty);
+    await tapKey(tester, 'confirm-payment');
+    final req = server.calls('POST /trips').single.body;
+    expect(req, contains('"payment_method":"card"'));
+    expect(req, contains('"payment_method_id":"${card['id']}"'));
+    await unmount(tester);
+  });
+
+  testWidgets('with a saved card: the rider can switch to cash in the prompt', (tester) async {
+    final server = signedInServer()
+      ..on('GET /me/payment-methods', fixture('payment_methods_card'))
+      ..on('POST /fares/estimate', fixture('estimate'))
+      ..on('POST /trips', fixture('trip_created'), status: 201);
+    server.handle('GET /trips/${fixture('trip_created')['id']}', (_) => fixture('active_requested'));
+
+    await pumpApp(tester, server, location: MovingLocation());
+    await chooseOistins(tester);
+    await tapKey(tester, 'request');
+    await tapKey(tester, 'pay-with-cash');
+    await tapKey(tester, 'confirm-payment');
+    final req = server.calls('POST /trips').single.body;
+    expect(req, contains('"payment_method":"cash"'));
+    expect(req, isNot(contains('payment_method_id')));
+    await unmount(tester);
+  });
+
   testWidgets('book a cash ride: search → quotes → request → driver → complete → rate', (tester) async {
     final server = signedInServer()
       ..on('POST /fares/estimate', fixture('estimate'))
