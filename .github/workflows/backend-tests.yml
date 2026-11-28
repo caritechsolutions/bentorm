@@ -1,0 +1,77 @@
+name: Backend tests
+
+# Runs the Laravel test suite on SQLite and MySQL for every push that touches the backend.
+on:
+  push:
+    paths: ['backend/**', '.github/workflows/backend-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, mysql]
+    services:
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: bentorm_test
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, bcmath, gd, zip, pdo_sqlite, pdo_mysql, redis
+          coverage: none
+
+      - name: Composer cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare
+        run: cp .env.example .env && php artisan key:generate
+
+      - name: Test
+        env:
+          DB_CONNECTION: ${{ matrix.db }}
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: ${{ matrix.db == 'mysql' && 'bentorm_test' || ':memory:' }}
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: |
+          set -o pipefail
+          php artisan test 2>&1 | tee /tmp/test.txt
+
+      - name: Publish test log on failure
+        if: failure()
+        working-directory: .
+        run: |
+          mkdir -p /tmp/ci && tail -c 300000 /tmp/test.txt > /tmp/ci/test.txt 2>/dev/null || true
+          cd /tmp/ci && git init -q && git checkout -q -b ci-logs-backend-${{ matrix.db }}
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "${GITHUB_SHA}" > sha.txt && git add -A && git commit -qm "Backend test log for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-backend-${{ matrix.db }}

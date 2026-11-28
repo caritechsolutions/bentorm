@@ -12,5 +12,6 @@ return [
     App\Plugins\Email\LogEmail::class,
     App\Plugins\Email\SmtpEmail::class,
     App\Plugins\Payment\TestPayment::class,
+    App\Plugins\Payment\StripePayment::class,
     App\Plugins\Push\FcmPush::class,
 ];

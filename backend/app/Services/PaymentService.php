@@ -388,6 +388,13 @@ class PaymentService
             return null;
         }
         $payment = Payment::query()->where('gateway_id', $gateway->id)->where('gateway_ref', $result->gatewayRef)->first();
+        // Gateways that tag their objects with our payment id (Stripe metadata[payment]) — e.g. a hosted checkout
+        // whose reference changes from the checkout session to the payment it created.
+        $tagged = $result->raw['metadata']['payment'] ?? null;
+        if (! $payment && is_string($tagged)) {
+            // Only payments the gateway has already acknowledged; an in-flight direct charge is settled by its caller.
+            $payment = Payment::query()->where('gateway_id', $gateway->id)->where('public_id', $tagged)->whereNotNull('gateway_ref')->first();
+        }
 
         return $payment ? $this->apply($payment, $result) : null;
     }

@@ -25,6 +25,20 @@ class Gateway extends Model
         ];
     }
 
+    /**
+     * {gateway} in a URL is the id, or — for fixed webhook addresses such as /webhooks/payments/stripe — the plugin
+     * key, which picks the active gateway of that plugin (highest priority first).
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        if ($field === null && is_string($value) && ! ctype_digit($value)) {
+            return static::query()->where('plugin', $value)->where('is_active', true)
+                ->orderByDesc('priority')->orderBy('id')->first();
+        }
+
+        return parent::resolveRouteBinding($value, $field);
+    }
+
     public function serviceArea(): BelongsTo
     {
         return $this->belongsTo(ServiceArea::class);
