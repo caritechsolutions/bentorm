@@ -16,7 +16,7 @@ class PsvRecording extends Model
 
     protected $fillable = ['user_id', 'operator', 'number', 'name', 'direction', 'status', 'started_at', 'finished_at'];
 
-    protected $attributes = ['status' => 'recording'];
+    protected $attributes = ['status' => 'recording', 'point_count' => 0, 'distance_m' => 0];
 
     protected function casts(): array
     {
