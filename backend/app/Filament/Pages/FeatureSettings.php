@@ -85,6 +85,13 @@ class FeatureSettings extends Page
                 $num('pickup.max_distance_m', 'Driver must be within', 'm of the rider or the pickup',
                     'Before they can tap Arrived or Start. Measured to where the rider\'s phone is (they may have walked from the pin), or to the pickup pin. 0 = no check.'),
             ]),
+            Section::make('PSV (buses, minibuses, ZRs)')->columns(2)->schema([
+                $on('psv', 'PSV in the rider app', 'Riders get journey suggestions from the routes you have published under PSV → Routes.'),
+                $num('psv.walk_max_m', 'Furthest walk to or from a route', 'm'),
+                $num('psv.transfer_walk_max_m', 'Furthest walk when changing routes', 'm'),
+                $num('psv.speed_kmh', 'Average speed', 'km/h', 'Used for routes that have no speed of their own.'),
+                $num('psv.wait_minutes', 'Usual wait', 'min', 'Used for routes with no "about one every … minutes".'),
+            ]),
             Section::make('Help & pricing')->columns(2)->schema([
                 $on('support', 'Help pages and support tickets in the apps'),
                 $on('auto_surge', 'Automatic surge', 'Per-area limits under Settings → Automatic surge.'),

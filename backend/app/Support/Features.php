@@ -32,12 +32,17 @@ final class Features
         'support' => true,
         'auto_surge' => false,
         'pickup.max_distance_m' => 150,       // driver must be this close to the rider or the pickup to arrive / start (0 = off)
+        'psv' => false,                       // PSV (buses, minibuses, ZRs) option in the rider app
+        'psv.walk_max_m' => 800,              // furthest a rider is asked to walk to or from a route
+        'psv.transfer_walk_max_m' => 300,     // furthest walk when changing from one route to another
+        'psv.speed_kmh' => 22,                // average speed used when a route has none of its own
+        'psv.wait_minutes' => 10,             // wait assumed when a route's frequency isn't known
     ];
 
     /** What the apps may see (no secrets; amounts are shown to customers anyway). */
     public const PUBLIC = [
         'saved_places', 'scheduled_rides', 'scheduled.min_minutes', 'scheduled.max_days', 'tips', 'tips.window_hours', 'tips.max_amount',
-        'promos', 'referrals', 'referral.referrer_credit', 'referral.referee_credit', 'share_trip', 'sos', 'chat', 'masked_calls', 'support',
+        'promos', 'referrals', 'referral.referrer_credit', 'referral.referee_credit', 'share_trip', 'sos', 'chat', 'masked_calls', 'support', 'psv',
     ];
 
     public static function on(string $key): bool

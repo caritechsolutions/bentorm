@@ -172,3 +172,6 @@ Route::get('calls/{call}/signals', fn (\Illuminate\Http\Request $request, \App\M
     'signals' => $calls->signals($call, $request->user(), (int) $request->query('after', 0)),
     'status' => $call->fresh()->status,
 ]);
+
+// PSV: bus and van routes, journey suggestions, route learner
+require __DIR__.'/api_psv.php';
