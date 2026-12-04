@@ -23,6 +23,10 @@ class RemoteConfig extends ChangeNotifier {
   /// Unknown or not loaded yet: on (the server still checks every action).
   bool on(String feature) => _features[feature] != false;
 
+  /// For features that are off unless the server says they are on (new services such as PSV): hidden when the
+  /// setting is unknown, not loaded yet, or the server is older than the feature.
+  bool enabled(String feature) => _features[feature] == true;
+
   num number(String key, num fallback) {
     final v = _features[key];
     return v is num ? v : fallback;

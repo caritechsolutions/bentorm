@@ -14,6 +14,7 @@ import 'cards_screen.dart';
 import 'history_screen.dart';
 import 'places_screen.dart';
 import 'rewards_screens.dart';
+import 'psv/psv_screen.dart';
 import 'search_screen.dart';
 import 'shop/checkout_screen.dart';
 import 'shop/order_screen.dart';
@@ -257,6 +258,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (mounted) setState(() => _orders = orders);
     } on ApiException {
       // Not essential: the banner just doesn't show.
+    }
+  }
+
+  /// Bus & van suggestions. Comes back with a destination when the rider chooses the taxi instead.
+  Future<void> _openPsv() async {
+    final taxiTo = await Navigator.of(context).push<Place>(MaterialPageRoute(builder: (_) => PsvScreen(from: _pickup, me: _me, saved: _places)));
+    if (taxiTo != null && mounted) {
+      setState(() => _dropoff = taxiTo);
+      _quote();
     }
   }
 
@@ -667,9 +677,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _start(String? firstName) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [
             const _ModeChip(key: Key('mode-ride'), icon: Icons.local_taxi, label: 'Ride', selected: true),
-            const SizedBox(width: 8),
+            // Buses, minibuses and ZRs: shown once an admin switches PSV on (Settings → App features).
+            if (AppScope.of(context).config.enabled('psv'))
+              _ModeChip(key: const Key('mode-psv'), icon: Icons.directions_bus, label: 'Bus & van', selected: false, onTap: _openPsv),
             _ModeChip(key: const Key('mode-shop'), icon: Icons.shopping_bag_outlined, label: 'Shop', selected: false, onTap: _openShop),
           ]),
           for (final t in _owed)

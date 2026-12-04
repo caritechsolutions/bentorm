@@ -2,6 +2,7 @@ import 'package:ridecoop_core/ridecoop_core.dart' show AuthApi;
 
 import 'api_client.dart';
 import 'models.dart';
+import 'psv_models.dart';
 import 'shop_models.dart';
 
 /// Every call the rider app makes, typed. Sign-in calls come from [AuthApi] (shared core).
@@ -65,6 +66,18 @@ class RiderApi extends AuthApi {
 
   // ---------------------------------------------------------------- fares + trips
   static Map<String, dynamic> _stop(Place p) => {'lat': p.lat, 'lng': p.lng, 'address': p.label};
+
+  // ---------------------------------------------------------------- PSV (buses, minibuses, ZRs)
+  /// Ways to get from [from] to [to] by bus or van.
+  Future<PsvPlan> psvPlan(Place from, Place to) async => PsvPlan.fromJson(await client.post('/psv/plan', {
+        'from': {'lat': from.lat, 'lng': from.lng},
+        'to': {'lat': to.lat, 'lng': to.lng},
+      }) as Map<String, dynamic>);
+
+  Future<List<PsvRouteInfo>> psvRoutes() async =>
+      (((await client.get('/psv/routes')) as Map<String, dynamic>)['routes'] as List).map((e) => PsvRouteInfo.fromJson((e as Map).cast<String, dynamic>())).toList();
+
+  Future<PsvRouteInfo> psvRoute(String id) async => PsvRouteInfo.fromJson(await client.get('/psv/routes/$id') as Map<String, dynamic>);
 
   Future<Estimate> estimate(Place pickup, Place dropoff,
           {int passengers = 1, int luggage = 0, List<Place> stops = const [], DateTime? scheduledAt, String? promoCode, bool useCredit = false}) async =>
