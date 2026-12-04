@@ -209,6 +209,7 @@ class _RouteLearnerScreenState extends State<RouteLearnerScreen> {
       if (widget.status.operators.isNotEmpty)
         DropdownButtonFormField<String>(
           key: const Key('learner-type'),
+          isExpanded: true,
           initialValue: _operator,
           decoration: const InputDecoration(labelText: 'Type of vehicle'),
           items: [for (final e in widget.status.operators.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],

@@ -36,11 +36,16 @@ class PsvMapperResource extends Resource
         return $schema->columns(1)->components([
             Select::make('user_id')->label('Person')->required()->unique(ignoreRecord: true)
                 ->searchable()
-                ->getSearchResultsUsing(fn (string $search) => User::query()
+                ->getSearchResultsUsing(fn (string $search) => User::query()->where('role', 'driver')
                     ->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
                     ->limit(20)->get()->mapWithKeys(fn (User $u) => [$u->id => "{$u->name} ({$u->phone})"])->all())
                 ->getOptionLabelUsing(fn ($value) => ($u = User::query()->find($value)) ? "{$u->name} ({$u->phone})" : null)
-                ->helperText('Search by name or phone number. They need a driver app sign-in.'),
+                ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                    if (! User::query()->whereKey($value)->where('role', 'driver')->exists()) {
+                        $fail('Choose someone with a driver account: the route learner is in the driver app.');
+                    }
+                })
+                ->helperText('Search drivers by name or phone number. The route learner is in the driver app, so the person needs a driver account (they don\'t need to be approved to take rides).'),
             TextInput::make('note')->maxLength(160)->placeholder('e.g. mapping the south coast routes'),
         ]);
     }

@@ -130,6 +130,8 @@ class PsvAdminTest extends TestCase
         Livewire::test(ManagePsvMappers::class)->callAction('create', ['user_id' => $driver->id, 'note' => 'South coast'])->assertHasNoActionErrors();
         $this->assertTrue(PsvMapper::allows($driver));
         Livewire::test(ManagePsvMappers::class)->callAction('create', ['user_id' => $driver->id])->assertHasActionErrors(['user_id']);
+        // The route learner is in the driver app, which rider and admin accounts can't sign in to.
+        Livewire::test(ManagePsvMappers::class)->callAction('create', ['user_id' => $this->makeUser('rider')->id])->assertHasActionErrors(['user_id']);
         Livewire::test(ManagePsvMappers::class)->callTableAction('delete', PsvMapper::query()->first());
         $this->assertFalse(PsvMapper::allows($driver));
     }
