@@ -1,0 +1,135 @@
+00:00 +0: loading /home/runner/work/bentorm/bentorm/apps/driver/test/navigation_test.dart
+00:00 +0: /home/runner/work/bentorm/bentorm/apps/driver/test/navigation_test.dart: admin switched it on: navigation opens inside the app and the start is counted
+00:00 +1: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: online → offer with earnings → accept → arrive → start → complete → collect cash
+00:01 +2: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: online → offer with earnings → accept → arrive → start → complete → collect cash
+00:01 +3: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: online → offer with earnings → accept → arrive → start → complete → collect cash
+00:01 +4: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: online → offer with earnings → accept → arrive → start → complete → collect cash
+00:02 +5: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: online → offer with earnings → accept → arrive → start → complete → collect cash
+00:02 +6: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: online → offer with earnings → accept → arrive → start → complete → collect cash
+00:02 +7: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: online → offer with earnings → accept → arrive → start → complete → collect cash
+00:02 +8: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: online → offer with earnings → accept → arrive → start → complete → collect cash
+00:02 +9: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: decline removes the offer and tells the server
+00:03 +10: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: a ride already taken shows a message
+00:03 +11: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: active ride resumes on launch and shows when the rider cancels
+00:03 +12: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: driver cancels with a reason
+00:03 +13: /home/runner/work/bentorm/bentorm/apps/driver/test/ride_test.dart: earnings screen shows today, week and month
+00:04 +14: /home/runner/work/bentorm/bentorm/apps/driver/test/features_test.dart: on a ride: message the rider, share the trip, SOS; then collect what the rider owes and see the tip
+00:04 +15: /home/runner/work/bentorm/bentorm/apps/driver/test/features_test.dart: on a ride: message the rider, share the trip, SOS; then collect what the rider owes and see the tip
+00:04 +16: /home/runner/work/bentorm/bentorm/apps/driver/test/features_test.dart: on a ride: message the rider, share the trip, SOS; then collect what the rider owes and see the tip
+00:04 +17: /home/runner/work/bentorm/bentorm/apps/driver/test/features_test.dart: on a ride: message the rider, share the trip, SOS; then collect what the rider owes and see the tip
+00:04 +18: /home/runner/work/bentorm/bentorm/apps/driver/test/features_test.dart: on a ride: message the rider, share the trip, SOS; then collect what the rider owes and see the tip
+00:05 +19: /home/runner/work/bentorm/bentorm/apps/driver/test/features_test.dart: the rider video-calls: it rings, the driver answers on video, then hangs up
+00:06 +20: /home/runner/work/bentorm/bentorm/apps/driver/test/stops_pin_test.dart: an offer lists the rider's stops
+00:06 +21: /home/runner/work/bentorm/bentorm/apps/driver/test/stops_pin_test.dart: an offer lists the rider's stops
+00:06 +22: /home/runner/work/bentorm/bentorm/apps/driver/test/stops_pin_test.dart: an offer lists the rider's stops
+00:07 +23: /home/runner/work/bentorm/bentorm/apps/driver/test/stops_pin_test.dart: stop change → accept → arrive → PIN (wrong, then right) → each stop → complete
+00:07 +24: /home/runner/work/bentorm/bentorm/apps/driver/test/stops_pin_test.dart: stop change → accept → arrive → PIN (wrong, then right) → each stop → complete
+00:08 +25: /home/runner/work/bentorm/bentorm/apps/driver/test/route_learner_test.dart: drivers who are not route mappers never see the route learner
+00:08 +26: /home/runner/work/bentorm/bentorm/apps/driver/test/route_learner_test.dart: drivers who are not route mappers never see the route learner
+00:08 +27: /home/runner/work/bentorm/bentorm/apps/driver/test/route_learner_test.dart: record a route: start, drive, mark stops, finish
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 43 pixels on the right.
+
+The overflowing RenderFlex has an orientation of Axis.horizontal.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#9fda4 DISPOSED OVERFLOWING:
+  creator: MultiChildRenderObjectElement#1059e(DEFUNCT) ←
+    SingleChildRenderObjectElement#9c3c8(DEFUNCT) ← SingleChildRenderObjectElement#59f96(DEFUNCT) ←
+    InheritedElement#6e535(DEFUNCT) ← SlottedRenderObjectElement<_DecorationSlot,
+    RenderBox>#1b6fd(DEFUNCT) ← SingleChildRenderObjectElement#38936(DEFUNCT) ←
+    StatefulElement#f1485(DEFUNCT) ← SingleChildRenderObjectElement#e7d5e(DEFUNCT) ←
+    SingleChildRenderObjectElement#4f6f3(DEFUNCT) ← StatefulElement#eee46(DEFUNCT) ←
+    StatelessElement#e62e3(DEFUNCT) ← SingleChildRenderObjectElement#7fa4b(DEFUNCT) ← ⋯
+  parentData: offset=Offset(0.0, 0.0) (can use size)
+  constraints: BoxConstraints(w=264.0, h=24.0)
+  size: Size(264.0, 24.0)
+  direction: horizontal
+  mainAxisAlignment: spaceBetween
+  mainAxisSize: min
+  crossAxisAlignment: center
+  textDirection: ltr
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:09 +27 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/delivery_test.dart: switch deliveries on, get a delivery offer, accept it
+00:09 +27 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/route_learner_test.dart: record a route: start, drive, mark stops, finish [E]
+  Test failed. See exception logs above.
+  The test description was: record a route: start, drive, mark stops, finish
+  
+══╡ EXCEPTION CAUGHT BY WIDGET INSPECTOR ╞══════════════════════════════════════════════════════════
+The following assertion was thrown:
+Looking up a deactivated widget's ancestor is unsafe.
+At this point the state of the widget's element tree is no longer stable.
+To safely refer to a widget's ancestor in its dispose() method, save a reference to the ancestor by
+calling dependOnInheritedWidgetOfExactType() in the widget's didChangeDependencies() method.
+
+When the exception was thrown, this was the stack:
+#0      Element._debugCheckStateIsActiveForAncestorLookup.<anonymous closure> (package:flutter/src/widgets/framework.dart:5062:9)
+#1      Element._debugCheckStateIsActiveForAncestorLookup (package:flutter/src/widgets/framework.dart:5076:6)
+#2      Element.visitAncestorElements (package:flutter/src/widgets/framework.dart:5187:12)
+#3      _describeRelevantUserCode (package:flutter/src/widgets/widget_inspector.dart:4342:13)
+#4      _parseDiagnosticsNode (package:flutter/src/widgets/widget_inspector.dart:4261:12)
+#5      debugTransformDebugCreator (package:flutter/src/widgets/widget_inspector.dart:4240:21)
+#6      _FlutterErrorDetailsNode.builder (package:flutter/src/foundation/assertions.dart:1300:31)
+#7      DiagnosticableNode.getProperties (package:flutter/src/foundation/diagnostics.dart:2943:68)
+#8      TextTreeRenderer._debugRender (package:flutter/src/foundation/diagnostics.dart:1270:63)
+#9      TextTreeRenderer.render (package:flutter/src/foundation/diagnostics.dart:1137:14)
+#10     FlutterError.dumpErrorToConsole (package:flutter/src/foundation/assertions.dart:1030:13)
+#11     _defaultTestExceptionReporter (package:flutter_test/src/test_exception_reporter.dart:29:16)
+#12     TestWidgetsFlutterBinding._createTestCompletionHandler.<anonymous closure> (package:flutter_test/src/binding.dart:1714:28)
+<asynchronous suspension>
+(elided 8 frames from dart:async and package:stack_trace)
+
+This exception was caught while trying to describe the user-relevant code of another error.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY WIDGET INSPECTOR ╞══════════════════════════════════════════════════════════
+The following assertion was thrown:
+Looking up a deactivated widget's ancestor is unsafe.
+At this point the state of the widget's element tree is no longer stable.
+To safely refer to a widget's ancestor in its dispose() method, save a reference to the ancestor by
+calling dependOnInheritedWidgetOfExactType() in the widget's didChangeDependencies() method.
+
+When the exception was thrown, this was the stack:
+#0      Element._debugCheckStateIsActiveForAncestorLookup.<anonymous closure> (package:flutter/src/widgets/framework.dart:5062:9)
+#1      Element._debugCheckStateIsActiveForAncestorLookup (package:flutter/src/widgets/framework.dart:5076:6)
+#2      Element.visitAncestorElements (package:flutter/src/widgets/framework.dart:5187:12)
+#3      _describeRelevantUserCode (package:flutter/src/widgets/widget_inspector.dart:4342:13)
+#4      _parseDiagnosticsNode (package:flutter/src/widgets/widget_inspector.dart:4261:12)
+#5      debugTransformDebugCreator (package:flutter/src/widgets/widget_inspector.dart:4240:21)
+#6      _FlutterErrorDetailsNode.builder (package:flutter/src/foundation/assertions.dart:1300:31)
+#7      DiagnosticableNode.emptyBodyDescription (package:flutter/src/foundation/diagnostics.dart:2939:45)
+#8      TextTreeRenderer._debugRender (package:flutter/src/foundation/diagnostics.dart:1307:14)
+#9      TextTreeRenderer.render (package:flutter/src/foundation/diagnostics.dart:1137:14)
+#10     FlutterError.dumpErrorToConsole (package:flutter/src/foundation/assertions.dart:1030:13)
+#11     _defaultTestExceptionReporter (package:flutter_test/src/test_exception_reporter.dart:29:16)
+#12     TestWidgetsFlutterBinding._createTestCompletionHandler.<anonymous closure> (package:flutter_test/src/binding.dart:1714:28)
+<asynchronous suspension>
+(elided 8 frames from dart:async and package:stack_trace)
+
+This exception was caught while trying to describe the user-relevant code of another error.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:10 +28 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/delivery_test.dart: switch deliveries on, get a delivery offer, accept it
+00:10 +29 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/delivery_test.dart: at the store → store hands over → customer PIN (missing, wrong, right) → delivered
+00:11 +30 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/delivery_test.dart: at the store → store hands over → customer PIN (missing, wrong, right) → delivered
+00:11 +31 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/fleet_test.dart: accept a fleet invitation, see the fleet cars, drive FL1 (FL2 is in use)
+00:11 +32 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/fleet_test.dart: accept a fleet invitation, see the fleet cars, drive FL1 (FL2 is in use)
+00:12 +33 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/onboarding_test.dart: new driver: create an account as a driver, then sees what is blocking them
+00:12 +34 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/onboarding_test.dart: new driver: create an account as a driver, then sees what is blocking them
+00:12 +35 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/onboarding_test.dart: new driver: create an account as a driver, then sees what is blocking them
+00:13 +36 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/onboarding_test.dart: a rider account cannot sign in to the driver app
+00:13 +37 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/onboarding_test.dart: go online is refused with the reasons while documents are under review
+00:13 +38 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/onboarding_test.dart: account screen: add the vehicle with seats, luggage and features
+00:14 +39 -1: /home/runner/work/bentorm/bentorm/apps/driver/test/onboarding_test.dart: documents: upload a photo with number and expiry for review
+00:14 +40 -1: Some tests failed.
+
+Failing tests:
+  /home/runner/work/bentorm/bentorm/apps/driver/test/route_learner_test.dart: record a route: start, drive, mark stops, finish
