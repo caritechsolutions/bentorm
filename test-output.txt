@@ -1,0 +1,93 @@
+00:00 +0: loading /home/runner/work/bentorm/bentorm/apps/rider/test/account_test.dart
+00:00 +0: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: journey suggestions parse
+00:00 +1: /home/runner/work/bentorm/bentorm/apps/rider/test/account_test.dart: a ride under way stops the deletion and says why
+00:00 +2: /home/runner/work/bentorm/bentorm/apps/rider/test/account_test.dart: a ride under way stops the deletion and says why
+00:00 +3: /home/runner/work/bentorm/bentorm/apps/rider/test/account_test.dart: a ride under way stops the deletion and says why
+00:00 +4: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: enter a destination, see which van to catch, open the steps
+00:01 +5: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: enter a destination, see which van to catch, open the steps
+00:01 +6: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: a change of route reads clearly
+00:01 +7: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: a change of route reads clearly
+00:01 +8: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: taxi instead: back on the booking screen with the destination filled in
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+No widget with key "psv-taxi-instead". Keys on screen: {psv-step-0, psv-step-1, psv-step-2}
+Texts on screen: [Walk 250 m to the route, About 3 min, 11, Take ZR van 11 · To Oistins, Bridgetown
+– Oistins
+Wait by the road and flag it down
+Get off at Oistins Terminal
+About one every 10 min · 26 min ride · BBD 3.50, Walk 150 m to Oistins Fish Fry, About 2 min, Times
+are estimates. Pay the fare on board., 34 min · BBD 3.50]
+
+When the exception was thrown, this was the stack:
+#0      fail (package:matcher/src/expect/expect.dart:187:31)
+#1      tapKey (file:///home/runner/work/bentorm/bentorm/apps/rider/test/support/fake_server.dart:86:5)
+#2      main.<anonymous closure> (file:///home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart:185:11)
+<asynchronous suspension>
+#3      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#4      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+The test description was:
+  taxi instead: back on the booking screen with the destination filled in
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +8 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: taxi instead: back on the booking screen with the destination filled in [E]
+  Test failed. See exception logs above.
+  The test description was: taxi instead: back on the booking screen with the destination filled in
+  
+00:02 +8 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: no route yet: says so, offers the walk and the taxi
+00:02 +9 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: a route that is not running now is marked
+00:02 +10 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: book later from a saved place, with a promo code and ride credit
+00:03 +11 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: book later from a saved place, with a promo code and ride credit
+00:03 +12 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: book later from a saved place, with a promo code and ride credit
+00:03 +13 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: book later from a saved place, with a promo code and ride credit
+00:03 +14 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: book later from a saved place, with a promo code and ride credit
+00:03 +15 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: book later from a saved place, with a promo code and ride credit
+00:04 +16 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: book later from a saved place, with a promo code and ride credit
+00:04 +17 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/live_map_test.dart: during a ride the trip screen listens to the trip channel and leaves it when done
+00:04 +18 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: during a ride: message the driver, share the trip, SOS
+00:05 +19 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: video call the driver in the app; it connects and ends
+00:05 +20 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: after the ride: promo and credit shown, tip the driver, report a lost item
+00:05 +21 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: features the admin turned off are hidden
+00:05 +22 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/features_test.dart: invite friends, ride credit and saved places from the menu
+00:06 +23 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/shop_test.dart: shop: store → options → cart → checkout → order placed → store accepts
+00:06 +24 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/shop_test.dart: shop: store → options → cart → checkout → order placed → store accepts
+00:07 +25 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/shop_test.dart: shop: store → options → cart → checkout → order placed → store accepts
+00:07 +26 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/shop_test.dart: shop: store → options → cart → checkout → order placed → store accepts
+00:07 +27 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/shop_test.dart: shop: store → options → cart → checkout → order placed → store accepts
+00:07 +28 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/shop_test.dart: store out of an item: the customer agrees and the new total shows
+00:07 +29 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/shop_test.dart: cancel before the store answers releases the card
+00:07 +30 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/shop_test.dart: a card needing 3-D Secure opens the bank page
+00:08 +31 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/stops_pin_test.dart: book with a stop: the fare includes it, and the PIN shows once a driver accepts
+00:08 +32 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/stops_pin_test.dart: book with a stop: the fare includes it, and the PIN shows once a driver accepts
+00:08 +33 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/stops_pin_test.dart: book with a stop: the fare includes it, and the PIN shows once a driver accepts
+00:09 +34 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/stops_pin_test.dart: book with a stop: the fare includes it, and the PIN shows once a driver accepts
+00:09 +35 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/stops_pin_test.dart: book with a stop: the fare includes it, and the PIN shows once a driver accepts
+00:09 +36 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/stops_pin_test.dart: remove a stop before booking
+00:09 +37 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/stops_pin_test.dart: add a stop mid-ride: waits for the driver, who declines
+00:10 +38 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/login_test.dart: first screen offers Create an account and Sign in
+00:10 +39 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/login_test.dart: first screen offers Create an account and Sign in
+00:10 +40 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/login_test.dart: first screen offers Create an account and Sign in
+00:10 +41 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/login_test.dart: first screen offers Create an account and Sign in
+00:10 +42 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/login_test.dart: create an account: name + email + phone → code by SMS and email → signed in
+00:11 +43 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/login_test.dart: sign in: registered number gets a code straight away
+00:11 +44 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/owed_test.dart: a cancellation fee shows on the home screen and is paid with a saved card
+00:11 +45 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/owed_test.dart: a cancellation fee shows on the home screen and is paid with a saved card
+00:11 +46 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/owed_test.dart: a cancellation fee shows on the home screen and is paid with a saved card
+00:12 +47 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/owed_test.dart: a cancellation fee shows on the home screen and is paid with a saved card
+00:12 +48 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/login_test.dart: a driver account is refused in the rider app and its token revoked
+00:12 +49 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/owed_test.dart: no saved card: the secure card page opens
+00:12 +50 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/login_test.dart: wrong code shows the server message
+00:12 +51 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/owed_test.dart: booking while owing says why and shows the banner
+00:13 +52 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/booking_test.dart: with a saved card: default card preselected, booking asks how to pay, rider can switch to cash
+00:14 +53 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/booking_test.dart: with a saved card: the rider can switch to cash in the prompt
+00:14 +54 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/booking_test.dart: book a cash ride: search → quotes → request → driver → complete → rate
+00:15 +55 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/booking_test.dart: drop-off outside the service area shows the reason
+00:15 +56 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/booking_test.dart: cancel while searching is free and confirmed
+00:15 +57 -1: /home/runner/work/bentorm/bentorm/apps/rider/test/booking_test.dart: an active trip is resumed on launch
+00:15 +58 -1: Some tests failed.
+
+Failing tests:
+  /home/runner/work/bentorm/bentorm/apps/rider/test/psv_test.dart: taxi instead: back on the booking screen with the destination filled in
