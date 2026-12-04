@@ -333,3 +333,36 @@ Every feature below has an on/off switch (and numbers) in **Admin → Settings �
 - **Drivers rate riders:** `POST /driver/trips/{id}/rate {score 1–5, comment?}`. Trips carry `rated_by_me`, and drivers see `rider_rating {avg, count}` (also on offers). Riders only see their own rating of the driver.
 - **Document reminders:** daily at 09:00 Barbados time. A push and an email go out 30 and 7 days before a document expires, and again when it has expired, once each. They go to the driver, the fleet owners (fleet cars) or the store owners. No reminder is sent while a new copy is waiting for review.
 - **Fare corrections:** admin → Trips → a finished ride → Adjust fare (new fare, reason). If the fare goes down, the rider gets the difference back to their card, as ride credit, or in cash from the office. If it goes up, the rider owes the difference. The driver's or fleet's share and the commission change in proportion (`ledger_entries.kind = adjustment`). The rider is told, and `fare_adjustments` keeps the history.
+
+## PSV: buses, minibuses and ZRs
+
+Off until an admin switches it on (Settings → App features → PSV). `GET /config` then reports `features.psv: true` and
+the rider app shows **Bus & van**. All calls need a signed-in user.
+
+Rider app (403 while PSV is off):
+
+| Call | What it does |
+|---|---|
+| `GET /psv/routes` | Published routes: number, name, type, fare, colour, a simplified `path` and the number of stops. |
+| `GET /psv/routes/{id}` | One published route with its full `path` (`[[lat, lng], …]` in travel order) and named stops. |
+| `POST /psv/plan` `{from: {lat, lng}, to: {lat, lng}}` | Journey suggestions. |
+
+`POST /psv/plan` returns `options` (best first, at most 4), each with `minutes`, `fare`, `walk_m`, `transfers`, `running`
+(false when a route is outside its hours) and `legs`. A leg is a walk (`purpose`: `to_route`, `change`, `to_destination`)
+or a ride (`route`, `board`, `alight`, `wait_minutes`, `stops` passed). Every leg has a `path` to draw. `walk` is set when
+the whole trip is short enough to walk; `message` explains an empty list. Suggestions come from the published route lines:
+one route, or two with a walk of up to the "changing routes" distance between them. Times are estimates (walking at
+4.5 km/h, the route's own average speed or the default, half the route's frequency as the wait).
+
+Driver app, route learner (route mappers only: PSV → Route mappers; works whether or not PSV is on for riders):
+
+| Call | What it does |
+|---|---|
+| `GET /psv/learner` | `{enabled, recording, operators}` — whether to show the route learner, and any drive still open. |
+| `POST /psv/learner/recordings` `{operator?, number?, name?, direction?}` | Starts a recording (closing any open one). |
+| `POST /psv/learner/recordings/{id}/points` `{offset, points: [{lat, lng, t, accuracy}]}` | Adds GPS readings. `offset` is how many readings were sent before this batch, so a retried batch isn't counted twice. |
+| `POST /psv/learner/recordings/{id}/stops` `{lat, lng, name?}` | Marks a stop. `DELETE …/stops/last` removes the last one. |
+| `POST /psv/learner/recordings/{id}/finish` · `…/discard` | Ends the recording. |
+
+A finished recording appears under PSV → Recorded drives, where **Make a route** turns it into a draft route. A route
+reaches riders only after an admin checks it on the map and publishes it.
