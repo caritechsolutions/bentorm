@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ridecoop_core/ridecoop_core.dart';
 
 import '../api/models.dart';
+import '../api/psv_models.dart';
 import '../config.dart';
 import '../state/engine.dart';
 import '../state/scope.dart';
@@ -11,6 +12,7 @@ import '../widgets/driver_map.dart';
 import 'account_screen.dart';
 import 'earnings_screen.dart';
 import 'history_screen.dart';
+import 'route_learner_screen.dart';
 import 'trip_screen.dart';
 import 'vehicles_screen.dart';
 
@@ -25,6 +27,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _started = false;
   bool _tripOpen = false;
+  LearnerStatus? _learner;
   late DriverEngine _engine;
 
   @override
@@ -35,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _engine = AppScope.of(context).engine;
       _engine.addListener(_onEngine);
       WidgetsBinding.instance.addPostFrameCallback((_) => _engine.load());
+      _loadLearner();
     }
   }
 
@@ -62,6 +66,23 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _engine.refreshStatus();
   }
 
+  /// Route learner (PSV route mappers only): the menu entry appears when the server says this account may use it.
+  Future<void> _loadLearner() async {
+    try {
+      final status = await AppScope.of(context).api.learnerStatus();
+      if (mounted) setState(() => _learner = status.enabled ? status : null);
+    } on ApiException {
+      // Not available: the menu simply doesn't show it.
+    }
+  }
+
+  Future<void> _openLearner() async {
+    final status = _learner;
+    if (status == null) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RouteLearnerScreen(status: status)));
+    if (mounted) _loadLearner();
+  }
+
   Future<void> _openVehicles() async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => VehiclesScreen(serviceAreaId: _engine.status?.profile.serviceAreaId)));
     if (mounted) _engine.refreshStatus();
@@ -79,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final e = _engine;
         return Scaffold(
-          drawer: _Menu(onAccount: _openAccount, onVehicles: _openVehicles),
+          drawer: _Menu(onAccount: _openAccount, onVehicles: _openVehicles, onLearner: _learner == null ? null : _openLearner),
           body: Stack(children: [
             Positioned.fill(
               child: DriverMap(me: e.position, center: e.position ?? const LatLngPoint(AppConfig.defaultLat, AppConfig.defaultLng), bottomPadding: 260),
@@ -462,9 +483,12 @@ class _InviteCardState extends State<_InviteCard> {
 }
 
 class _Menu extends StatelessWidget {
-  const _Menu({required this.onAccount, required this.onVehicles});
+  const _Menu({required this.onAccount, required this.onVehicles, this.onLearner});
   final VoidCallback onAccount;
   final VoidCallback onVehicles;
+
+  /// Null hides "Route learner" (most drivers).
+  final VoidCallback? onLearner;
 
   @override
   Widget build(BuildContext context) {
@@ -536,6 +560,17 @@ class _Menu extends StatelessWidget {
             title: const Text('Statement & payouts'),
             onTap: () => _page(context, 'statement'),
           ),
+          if (onLearner != null)
+            ListTile(
+              key: const Key('drawer-learner'),
+              leading: const Icon(Icons.route_outlined),
+              title: const Text('Route learner'),
+              subtitle: const Text('Record a bus or van route by driving it'),
+              onTap: () {
+                Navigator.pop(context);
+                onLearner!();
+              },
+            ),
           if (scope.config.on('support'))
             ListTile(
               key: const Key('drawer-help'),

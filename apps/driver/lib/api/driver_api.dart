@@ -1,6 +1,7 @@
 import 'package:ridecoop_core/ridecoop_core.dart';
 
 import 'models.dart';
+import 'psv_models.dart';
 
 /// Every call the driver app makes. Sign-in calls come from [AuthApi] (shared core).
 class DriverApi extends AuthApi {
@@ -16,6 +17,33 @@ class DriverApi extends AuthApi {
   Future<void> forgetDevice(String token) async {
     await client.delete('/devices', {'token': token});
   }
+
+  // ---------------------------------------------------------------- route learner (PSV route mappers only)
+  Future<LearnerStatus> learnerStatus() async => LearnerStatus.fromJson(_map(await client.get('/psv/learner')));
+
+  Future<RouteRecording> startRecording({String? operator, String? number, String? name, String? direction}) async =>
+      RouteRecording.fromJson(_map(await client.post('/psv/learner/recordings', {
+        if (operator != null) 'operator': operator,
+        if (number != null && number.isNotEmpty) 'number': number,
+        if (name != null && name.isNotEmpty) 'name': name,
+        if (direction != null && direction.isNotEmpty) 'direction': direction,
+      })));
+
+  /// [offset] is how many readings the server already has from this phone, so a retried batch isn't counted twice.
+  Future<RouteRecording> sendRecordingPoints(String id, int offset, List<Map<String, dynamic>> points) async =>
+      RouteRecording.fromJson(_map(await client.post('/psv/learner/recordings/$id/points', {'offset': offset, 'points': points})));
+
+  Future<RouteRecording> markRecordingStop(String id, double lat, double lng, {String? name}) async => RouteRecording.fromJson(
+      _map(await client.post('/psv/learner/recordings/$id/stops', {'lat': lat, 'lng': lng, if (name != null && name.isNotEmpty) 'name': name})));
+
+  Future<RouteRecording> undoRecordingStop(String id) async =>
+      RouteRecording.fromJson(_map(await client.delete('/psv/learner/recordings/$id/stops/last')));
+
+  Future<RouteRecording> finishRecording(String id) async =>
+      RouteRecording.fromJson(_map(await client.post('/psv/learner/recordings/$id/finish')));
+
+  Future<RouteRecording> discardRecording(String id) async =>
+      RouteRecording.fromJson(_map(await client.post('/psv/learner/recordings/$id/discard')));
 
   // ---------------------------------------------------------------- reference data
   Future<List<ServiceAreaOption>> serviceAreas() async =>

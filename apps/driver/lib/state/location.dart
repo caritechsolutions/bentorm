@@ -7,15 +7,28 @@ import '../api/models.dart';
 
 typedef Fix = ({double lat, double lng, double? heading, double? speed});
 
+/// One GPS reading from the background stream, for the route learner.
+typedef TimedFix = ({double lat, double lng, double accuracy, DateTime at});
+
 /// Device location. Returns null when unavailable or refused.
 class LocationService {
   StreamSubscription<Position>? _stream;
   Position? _last;
+  final _fixes = StreamController<TimedFix>.broadcast();
+
+  /// Every reading of the background stream while it runs (see [startBackground]).
+  Stream<TimedFix> get fixes => _fixes.stream;
+
+  /// Is the background stream running?
+  bool get running => _stream != null;
 
   /// While online: a continuous location stream run as an Android foreground service (with its own
   /// "You're online" notification), so pings keep going when the driver switches to another app or locks
   /// the screen. Started while the app is in front, it needs only the usual "while using the app" permission.
-  Future<void> startBackground() async {
+  Future<void> startBackground({
+    String title = 'You\'re online',
+    String text = 'Ride Coop Driver is sharing your location to find you rides.',
+  }) async {
     if (_stream != null) return;
     try {
       final settings = defaultTargetPlatform == TargetPlatform.android
@@ -23,16 +36,19 @@ class LocationService {
               accuracy: LocationAccuracy.high,
               distanceFilter: 0,
               intervalDuration: const Duration(seconds: 4),
-              foregroundNotificationConfig: const ForegroundNotificationConfig(
-                notificationTitle: 'You\'re online',
-                notificationText: 'Ride Coop Driver is sharing your location to find you rides.',
+              foregroundNotificationConfig: ForegroundNotificationConfig(
+                notificationTitle: title,
+                notificationText: text,
                 notificationChannelName: 'Online status',
                 enableWakeLock: true,
                 setOngoing: true,
               ),
             )
           : const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 0);
-      _stream = Geolocator.getPositionStream(locationSettings: settings).listen((p) => _last = p, onError: (Object _) {});
+      _stream = Geolocator.getPositionStream(locationSettings: settings).listen((p) {
+        _last = p;
+        _fixes.add((lat: p.latitude, lng: p.longitude, accuracy: p.accuracy, at: p.timestamp));
+      }, onError: (Object _) {});
     } catch (_) {
       _stream = null;
     }
@@ -73,11 +89,22 @@ class LocationService {
 class FixedLocationService extends LocationService {
   FixedLocationService(this.point);
   LatLngPoint? point;
-  @override
-  Future<void> startBackground() async {}
+  bool _running = false;
 
   @override
-  Future<void> stopBackground() async {}
+  bool get running => _running;
+
+  @override
+  Future<void> startBackground({String title = '', String text = ''}) async => _running = true;
+
+  @override
+  Future<void> stopBackground() async => _running = false;
+
+  /// Feeds a reading into [fixes], as the phone's GPS would.
+  void emit(double lat, double lng, {double accuracy = 5, DateTime? at}) {
+    point = LatLngPoint(lat, lng);
+    _fixes.add((lat: lat, lng: lng, accuracy: accuracy, at: at ?? DateTime.now()));
+  }
 
   @override
   Future<Fix?> current() async => point == null ? null : (lat: point!.lat, lng: point!.lng, heading: 90.0, speed: 0.0);
