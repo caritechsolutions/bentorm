@@ -15,11 +15,11 @@ class PsvTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const TOWN = [13.0970, -59.6150];
+    private const P_TOWN = [13.0970, -59.6150];
 
-    private const OISTINS = [13.0660, -59.5330];
+    private const P_OISTINS = [13.0660, -59.5330];
 
-    private const SIX_ROADS = [13.1200, -59.4800];
+    private const P_SIX_ROADS = [13.1200, -59.4800];
 
     private User $rider;
 
@@ -36,7 +36,7 @@ class PsvTest extends TestCase
     {
         return PsvRoute::query()->create($attrs + [
             'operator' => 'zr', 'number' => '11', 'name' => 'Bridgetown – Oistins', 'direction' => 'To Oistins', 'fare' => 3.50,
-            'headway_minutes' => 10, 'status' => 'published', 'path' => [self::TOWN, [13.0800, -59.5800], self::OISTINS],
+            'headway_minutes' => 10, 'status' => 'published', 'path' => [self::P_TOWN, [13.0800, -59.5800], self::P_OISTINS],
         ]);
     }
 
@@ -45,9 +45,9 @@ class PsvTest extends TestCase
     {
         $r = PsvRoute::query()->create($attrs + [
             'operator' => 'transport_board', 'number' => '27', 'name' => 'Oistins – Six Roads', 'fare' => 3.50, 'hail_anywhere' => false,
-            'status' => 'published', 'path' => [[13.0665, -59.5340], [13.0900, -59.5100], self::SIX_ROADS],
+            'status' => 'published', 'path' => [[13.0665, -59.5340], [13.0900, -59.5100], self::P_SIX_ROADS],
         ]);
-        foreach ([['Six Roads', self::SIX_ROADS], ['Oistins Terminal', [13.0665, -59.5340]], ['Halfway', [13.0900, -59.5100]]] as [$name, $at]) {
+        foreach ([['Six Roads', self::P_SIX_ROADS], ['Oistins Terminal', [13.0665, -59.5340]], ['Halfway', [13.0900, -59.5100]]] as [$name, $at]) {
             $r->stops()->create(['name' => $name, 'lat' => $at[0], 'lng' => $at[1]]);
         }
         $r->placeStops();
@@ -66,7 +66,7 @@ class PsvTest extends TestCase
     {
         $this->route11();
         Features::put('psv', false);
-        $this->plan(self::TOWN, self::OISTINS)->assertStatus(403);
+        $this->plan(self::P_TOWN, self::P_OISTINS)->assertStatus(403);
         $this->actingAs($this->rider)->getJson('/api/v1/psv/routes')->assertStatus(403);
         $this->getJson('/api/v1/config')->assertOk()->assertJsonPath('features.psv', false);
 
@@ -106,20 +106,20 @@ class PsvTest extends TestCase
     {
         $this->route11();
         // 150 m off the middle of the route, heading to Oistins.
-        $ride = $this->plan([13.0812, -59.5795], self::OISTINS)->assertOk()->assertJsonCount(1, 'options')->json('options.0.legs.1');
+        $ride = $this->plan([13.0812, -59.5795], self::P_OISTINS)->assertOk()->assertJsonCount(1, 'options')->json('options.0.legs.1');
         $this->assertLessThan(6000, $ride['distance_m']);
     }
 
     public function test_a_route_only_runs_one_way(): void
     {
         $this->route11();
-        $this->plan(self::OISTINS, self::TOWN)->assertOk()->assertJsonCount(0, 'options')
+        $this->plan(self::P_OISTINS, self::P_TOWN)->assertOk()->assertJsonCount(0, 'options')
             ->assertJsonPath('message', 'We couldn\'t find a bus or van route for this trip yet.');
     }
 
     public function test_no_routes_yet(): void
     {
-        $this->plan(self::TOWN, self::OISTINS)->assertOk()->assertJsonCount(0, 'options')->assertJsonPath('routes_available', 0)
+        $this->plan(self::P_TOWN, self::P_OISTINS)->assertOk()->assertJsonCount(0, 'options')->assertJsonPath('routes_available', 0)
             ->assertJsonPath('message', 'Bus and van routes are still being added. Please check again soon.');
     }
 
@@ -127,7 +127,7 @@ class PsvTest extends TestCase
     {
         $this->route11();
         $this->route27();
-        $res = $this->plan(self::TOWN, [13.1198, -59.4803])->assertOk();
+        $res = $this->plan(self::P_TOWN, [13.1198, -59.4803])->assertOk();
 
         $res->assertJsonPath('options.0.summary', '11 → 27')
             ->assertJsonPath('options.0.transfers', 1)
@@ -144,13 +144,13 @@ class PsvTest extends TestCase
     {
         $this->route11();
         $this->route27();
-        $this->plan(self::TOWN, self::OISTINS)->assertOk()->assertJsonCount(1, 'options')->assertJsonPath('options.0.summary', '11');
+        $this->plan(self::P_TOWN, self::P_OISTINS)->assertOk()->assertJsonCount(1, 'options')->assertJsonPath('options.0.summary', '11');
     }
 
     public function test_draft_routes_are_not_shown_to_riders(): void
     {
         $draft = $this->route11(['status' => 'draft']);
-        $this->plan(self::TOWN, self::OISTINS)->assertOk()->assertJsonCount(0, 'options');
+        $this->plan(self::P_TOWN, self::P_OISTINS)->assertOk()->assertJsonCount(0, 'options');
         $this->actingAs($this->rider)->getJson('/api/v1/psv/routes')->assertOk()->assertJsonCount(0, 'routes');
         $this->actingAs($this->rider)->getJson("/api/v1/psv/routes/{$draft->public_id}")->assertNotFound();
     }
@@ -159,17 +159,17 @@ class PsvTest extends TestCase
     {
         $this->route11();
         // About 3 km north of the route.
-        $this->plan([13.1250, -59.6150], self::OISTINS)->assertOk()->assertJsonCount(0, 'options');
+        $this->plan([13.1250, -59.6150], self::P_OISTINS)->assertOk()->assertJsonCount(0, 'options');
     }
 
     public function test_routes_outside_their_hours_are_marked(): void
     {
         $this->route11(['first_departure' => '05:00', 'last_departure' => '21:00']);
         $this->travelTo(now('America/Barbados')->setTime(23, 30));
-        $this->plan(self::TOWN, self::OISTINS)->assertOk()->assertJsonPath('options.0.running', false)
+        $this->plan(self::P_TOWN, self::P_OISTINS)->assertOk()->assertJsonPath('options.0.running', false)
             ->assertJsonPath('options.0.legs.1.route.hours', '5:00 am – 9:00 pm');
         $this->travelTo(now('America/Barbados')->setTime(8, 0));
-        $this->plan(self::TOWN, self::OISTINS)->assertOk()->assertJsonPath('options.0.running', true);
+        $this->plan(self::P_TOWN, self::P_OISTINS)->assertOk()->assertJsonPath('options.0.running', true);
     }
 
     public function test_short_trips_also_say_how_long_the_walk_is(): void
@@ -177,7 +177,7 @@ class PsvTest extends TestCase
         $this->route11();
         $res = $this->plan([13.0975, -59.6145], [13.0935, -59.6080])->assertOk();
         $this->assertNotNull($res->json('walk.minutes'));
-        $this->assertNull($this->plan(self::TOWN, self::OISTINS)->json('walk'));
+        $this->assertNull($this->plan(self::P_TOWN, self::P_OISTINS)->json('walk'));
     }
 
     public function test_route_list_and_detail(): void
@@ -205,7 +205,7 @@ class PsvTest extends TestCase
         $empty = PsvRoute::query()->create(['operator' => 'zr', 'number' => '1', 'name' => 'Nowhere']);
         $this->assertNotEmpty($empty->publishProblems());
         $this->assertSame([], $this->route11(['status' => 'draft'])->publishProblems());
-        $noStops = PsvRoute::query()->create(['operator' => 'transport_board', 'number' => '2', 'name' => 'No stops', 'hail_anywhere' => false, 'path' => [self::TOWN, self::OISTINS]]);
+        $noStops = PsvRoute::query()->create(['operator' => 'transport_board', 'number' => '2', 'name' => 'No stops', 'hail_anywhere' => false, 'path' => [self::P_TOWN, self::P_OISTINS]]);
         $this->assertCount(1, $noStops->publishProblems());
     }
 
