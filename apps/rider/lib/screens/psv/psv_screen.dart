@@ -292,17 +292,25 @@ class PsvTripScreen extends StatelessWidget {
             for (var i = 0; i < option.legs.length; i++) _step(option.legs[i], i),
             const SizedBox(height: 4),
             const Text('Times are estimates. Pay the fare on board.', style: TextStyle(color: Colors.black54, fontSize: 13)),
-            if (taxiFare != null) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: const Key('psv-taxi-instead'),
-                onPressed: () => Navigator.of(context).pop(true),
-                icon: const Icon(Icons.local_taxi),
-                label: Text('Take a taxi instead · from ${money(taxiFare, taxiCurrency)}'),
-              ),
-            ],
           ]),
         ),
+        // Always in view, whatever the length of the steps.
+        if (taxiFare != null)
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('psv-taxi-instead'),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  icon: const Icon(Icons.local_taxi),
+                  label: Text('Taxi instead · from ${money(taxiFare, taxiCurrency)}', overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ),
+          ),
       ]),
     );
   }
