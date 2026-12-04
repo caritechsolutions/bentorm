@@ -173,7 +173,8 @@ class PsvPlanner
         // Named stops: the only way on for routes that can't be flagged down; for the others, a stop that is about
         // as close as the nearest point of the line is the better place to wait.
         foreach ($r->stops as $s) {
-            if ($s->offset_m < $from || $s->offset_m > $to) {
+            // Stop offsets are whole metres; allow for the rounding at the ends of the stretch.
+            if ($s->offset_m < $from - 1 || $s->offset_m > $to + 1) {
                 continue;
             }
             $d = G::dist($lat, $lng, $s->lat, $s->lng);

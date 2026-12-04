@@ -129,14 +129,6 @@ class PsvTest extends TestCase
         $this->route27();
         $res = $this->plan(self::P_TOWN, [13.1198, -59.4803])->assertOk();
 
-        if (! $res->json('options')) { // TEMP DEBUG
-            $dbg = ['res' => $res->json()];
-            foreach (\App\Models\PsvRoute::with('stops')->get() as $r) {
-                $dbg[$r->number] = ['bbox' => [$r->min_lat, $r->max_lat, $r->min_lng, $r->max_lng], 'len' => $r->length_m, 'hail' => $r->hail_anywhere, 'status' => $r->status,
-                    'stops' => $r->stops->map(fn ($s) => [$s->name, $s->offset_m, $s->lat, $s->lng])->all(), 'path' => $r->path];
-            }
-            fwrite(STDERR, "\nPSVDEBUG ".json_encode($dbg)."\n");
-        }
         $res->assertJsonPath('options.0.summary', '11 → 27')
             ->assertJsonPath('options.0.transfers', 1)
             ->assertJsonPath('options.0.fare', 7.0)
