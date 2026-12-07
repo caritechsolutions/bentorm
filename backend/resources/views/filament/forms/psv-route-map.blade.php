@@ -9,13 +9,16 @@
         <div x-ref="map" style="height: 560px; width: 100%; position: relative; z-index: 0; isolation: isolate;"></div>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 text-xs text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-white/5">
             <span><strong x-text="km"></strong> km · <strong x-text="stopCount"></strong> stops · travel direction <span style="color:#16a34a">●</span> start → <span style="color:#dc2626">●</span> end</span>
+            <button type="button" x-on:click="continueLine()" x-show="hasLine && !continuing" class="underline font-medium">Continue the line</button>
+            <span x-show="continuing" class="font-medium" style="color:#2563eb">Continuing from the end — click to add points, click the last point again to finish.</span>
             <button type="button" x-on:click="reverse()" class="underline">Reverse direction</button>
             <button type="button" x-on:click="tidy()" class="underline">Tidy the line (fewer points)</button>
             <button type="button" x-on:click="fit()" class="underline">Show whole route</button>
             <span x-show="ready === false" class="font-medium text-warning-600">Map library didn't load — check your connection.</span>
         </div>
         <div class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
-            Line tool: draw the route in the direction vehicles travel (a new line replaces the old one). Edit tool: drag points to follow the road.
+            <strong>While drawing: drag to move the map, scroll to zoom, click to add a point, click the last point again to finish.</strong>
+            Line tool: draw the route in the direction vehicles travel (a new line replaces the old one). "Continue the line" adds to the end of the line you have. Edit tool: drag points to follow the road.
             Marker tool: add a stop, then click it to name it. Eraser: remove a stop. A grey line, when shown, is the drive as it was recorded.
         </div>
     </div>
@@ -25,7 +28,7 @@
 <script>
 window.bentormPsvRouteMap = window.bentormPsvRouteMap || function ({ state }) {
     return {
-        state, ready: null, map: null, line: null, stops: null, ends: null, km: '0.0', stopCount: 0,
+        state, ready: null, map: null, line: null, stops: null, ends: null, km: '0.0', stopCount: 0, hasLine: false, continuing: false,
         boot(el) {
             const start = () => {
                 if (!window.L || !window.L.PM) { this.ready = false; return; }
@@ -44,10 +47,21 @@ window.bentormPsvRouteMap = window.bentormPsvRouteMap || function ({ state }) {
                 map.pm.addControls({ position: 'topleft', drawMarker: true, drawCircleMarker: false, drawPolyline: true, drawRectangle: false, drawPolygon: false,
                     drawCircle: false, drawText: false, cutPolygon: false, rotateMode: false, editMode: true, dragMode: false, removalMode: true });
                 map.on('pm:create', e => {
-                    if (e.shape === 'Line') { map.removeLayer(e.layer); this.setLine(L.polyline(e.layer.getLatLngs(), this.lineStyle())); }
+                    if (e.shape === 'Line') {
+                        map.removeLayer(e.layer);
+                        let pts = e.layer.getLatLngs().map(p => [p.lat, p.lng]);
+                        if (this.continuing && this.line) {
+                            // Add to the end of the line already there (dropping the point they share).
+                            const old = this.points(), last = old[old.length - 1];
+                            if (pts.length && map.distance(last, pts[0]) < 1) pts = pts.slice(1);
+                            pts = old.concat(pts);
+                        }
+                        this.setLine(L.polyline(pts, this.lineStyle()));
+                    }
                     if (e.shape === 'Marker') { map.removeLayer(e.layer); this.addStop(L.marker(e.layer.getLatLng()), ''); }
                     this.sync();
                 });
+                map.on('pm:drawend', () => { this.continuing = false; });
                 map.on('pm:remove', e => {
                     if (e.layer === this.line) this.line = null;
                     this.stops.removeLayer(e.layer);
@@ -81,6 +95,20 @@ window.bentormPsvRouteMap = window.bentormPsvRouteMap || function ({ state }) {
             if (!name) setTimeout(() => { marker.openPopup(); input.focus(); }, 50);
         },
         points() { return this.line ? this.line.getLatLngs().map(p => [+p.lat.toFixed(6), +p.lng.toFixed(6)]) : []; },
+        // Carry on drawing from the last point of the line, so a long route can be drawn in several goes.
+        continueLine() {
+            if (!this.line) return;
+            const pts = this.points(), last = pts[pts.length - 1];
+            this.map.pm.disableGlobalEditMode();
+            this.map.pm.enableDraw('Line');
+            this.continuing = true;
+            if (!this.map.getBounds().pad(-0.15).contains(last)) this.map.panTo(last);
+            // Start the new stretch at the end of the old one.
+            const draw = this.map.pm.Draw.Line;
+            if (draw && typeof draw._createVertex === 'function') {
+                try { draw._createVertex({ latlng: L.latLng(last[0], last[1]) }); } catch (e) { /* they click the end themselves */ }
+            }
+        },
         reverse() {
             if (!this.line) return;
             this.setLine(L.polyline(this.points().reverse(), this.lineStyle()));
@@ -118,6 +146,7 @@ window.bentormPsvRouteMap = window.bentormPsvRouteMap || function ({ state }) {
             let m = 0;
             for (let i = 1; i < pts.length; i++) m += this.map.distance(pts[i - 1], pts[i]);
             this.km = (m / 1000).toFixed(1);
+            this.hasLine = pts.length > 1;
             this.stopCount = this.stops.getLayers().length;
             this.ends.clearLayers();
             if (pts.length > 1) {
