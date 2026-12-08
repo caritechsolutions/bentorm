@@ -70,6 +70,9 @@ class PsvRouteResource extends Resource
                     TextInput::make('headway_minutes')->label('About one every')->numeric()->minValue(1)->maxValue(600)->suffix('min'),
                     TextInput::make('speed_kmh')->label('Average speed')->numeric()->minValue(5)->maxValue(100)->suffix('km/h')
                         ->helperText('Filled in from the drive when the route was recorded.'),
+                    Textarea::make('timetable_text')->label('Timetable (from the import): departures from the first stop')->rows(4)->disabled()->dehydrated(false)
+                        ->columnSpanFull()
+                        ->visible(fn (?PsvRoute $record) => (bool) $record?->hasTimetable()),
                 ]),
             Section::make('Line and stops')->columnSpanFull()->schema([
                 ViewField::make('map')->hiddenLabel()->view('filament.forms.psv-route-map'),
@@ -237,6 +240,8 @@ class PsvRouteResource extends Resource
     /** Writes the stops drawn on the map (replacing the old ones) and puts them in travel order. */
     public static function saveStops(PsvRoute $route, array $stops): void
     {
+        // A stop that hasn't moved keeps its scheduled time (imported bus routes).
+        $timed = $route->stops()->whereNotNull('time_s')->get()->all();
         $route->stops()->delete();
         $n = 0;
         foreach ($stops as $s) {
@@ -244,7 +249,15 @@ class PsvRouteResource extends Resource
                 continue;
             }
             $n++;
-            $route->stops()->create(['name' => mb_substr(trim((string) ($s['name'] ?? '')), 0, 120) ?: 'Stop '.$n, 'lat' => (float) $s['lat'], 'lng' => (float) $s['lng']]);
+            $time = null;
+            foreach ($timed as $k => $old) {
+                if (\App\Support\PsvGeometry::dist((float) $s['lat'], (float) $s['lng'], $old->lat, $old->lng) <= 15) {
+                    $time = $old->time_s;
+                    unset($timed[$k]);
+                    break;
+                }
+            }
+            $route->stops()->create(['name' => mb_substr(trim((string) ($s['name'] ?? '')), 0, 120) ?: 'Stop '.$n, 'lat' => (float) $s['lat'], 'lng' => (float) $s['lng'], 'time_s' => $time]);
         }
         $route->placeStops();
     }

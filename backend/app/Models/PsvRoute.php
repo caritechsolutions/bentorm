@@ -17,14 +17,14 @@ class PsvRoute extends Model
 
     protected $fillable = [
         'service_area_id', 'operator', 'number', 'name', 'direction', 'fare', 'currency', 'color', 'hail_anywhere', 'path',
-        'first_departure', 'last_departure', 'headway_minutes', 'speed_kmh', 'status', 'psv_recording_id', 'notes', 'source_description', 'source_ref', 'source_notes',
+        'first_departure', 'last_departure', 'headway_minutes', 'speed_kmh', 'status', 'psv_recording_id', 'notes', 'source_description', 'source_ref', 'source_notes', 'timetable',
     ];
 
     protected $attributes = ['status' => 'draft', 'currency' => 'BBD', 'hail_anywhere' => true, 'fare' => 0];
 
     protected function casts(): array
     {
-        return ['path' => 'array', 'hail_anywhere' => 'boolean', 'fare' => 'decimal:2', 'speed_kmh' => 'float', 'headway_minutes' => 'integer', 'length_m' => 'integer'];
+        return ['path' => 'array', 'timetable' => 'array', 'hail_anywhere' => 'boolean', 'fare' => 'decimal:2', 'speed_kmh' => 'float', 'headway_minutes' => 'integer', 'length_m' => 'integer'];
     }
 
     protected static function booted(): void
@@ -129,6 +129,45 @@ class PsvRoute extends Model
 
         // A service that ends after midnight (e.g. 05:00 → 00:30).
         return $first <= $last ? ($t >= $first && $t <= $last) : ($t >= $first || $t <= $last);
+    }
+
+    public function hasTimetable(): bool
+    {
+        return is_array($this->timetable) && array_filter($this->timetable) !== [];
+    }
+
+    /**
+     * The timetable as riders read it: days with the same departures are shown together.
+     *
+     * @return list<array{days: string, times: list<string>}>
+     */
+    public function timetableGroups(): array
+    {
+        if (! $this->hasTimetable()) {
+            return [];
+        }
+        $names = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
+        $groups = [];
+        foreach ($names as $d => $label) {
+            $times = array_values($this->timetable[$d] ?? $this->timetable[(string) $d] ?? []);
+            $last = count($groups) - 1;
+            if ($last >= 0 && $groups[$last]['_t'] === $times) {
+                $groups[$last]['to'] = $label;
+            } else {
+                $groups[] = ['from' => $label, 'to' => $label, '_t' => $times];
+            }
+        }
+        $clock = fn (int $s) => sprintf('%02d:%02d', intdiv($s % 86400, 3600), intdiv($s % 3600, 60));
+
+        return array_values(array_map(fn (array $g) => [
+            'days' => $g['from'] === $g['to'] ? $g['from'] : $g['from'].' – '.$g['to'],
+            'times' => array_map($clock, $g['_t']),
+        ], array_filter($groups, fn (array $g) => $g['_t'] !== [])));
+    }
+
+    public function timetableText(): string
+    {
+        return implode("\n", array_map(fn (array $g) => $g['days'].': '.implode('  ', $g['times']), $this->timetableGroups()));
     }
 
     public function hoursLabel(): ?string

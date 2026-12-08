@@ -20,6 +20,8 @@ class EditPsvRoute extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $data['map'] = PsvRouteResource::mapState($this->record);
+        $data['timetable_text'] = $this->record->timetableText();
+        unset($data['timetable']);
 
         return $data;
     }

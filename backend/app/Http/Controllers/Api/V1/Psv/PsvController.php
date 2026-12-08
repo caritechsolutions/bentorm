@@ -33,6 +33,7 @@ class PsvController extends Controller
             'path' => $psvRoute->path,
             'stops' => $psvRoute->stops->map(fn ($s) => ['name' => $s->name, 'lat' => $s->lat, 'lng' => $s->lng])->all(),
             'notes' => $psvRoute->notes,
+            'timetable' => $psvRoute->timetableGroups(),
         ];
     }
 
