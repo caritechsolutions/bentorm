@@ -236,25 +236,26 @@ class PsvRouteDrafter
         return $hit ?: null;
     }
 
-    /** A place far from the places either side of it in the list is almost certainly the wrong match. */
+    /**
+     * A place far from the places either side of it, when those two are close to each other, is almost certainly a
+     * wrong match. One is dropped at a time, so a wrong match doesn't make its neighbours look wrong too. The two
+     * ends are never dropped: a terminal can genuinely be a long way from the next place named.
+     */
     private function dropOutliers(array $places): array
     {
-        $idx = array_keys(array_filter($places, fn ($p) => $p['found']));
-        foreach ($idx as $n => $i) {
-            $near = [];
-            foreach ([$idx[$n - 1] ?? null, $idx[$n + 1] ?? null] as $j) {
-                if ($j !== null) {
-                    $near[] = G::dist($places[$i]['lat'], $places[$i]['lng'], $places[$j]['lat'], $places[$j]['lng']);
+        $d = fn (int $a, int $b) => G::dist($places[$a]['lat'], $places[$a]['lng'], $places[$b]['lat'], $places[$b]['lng']);
+        do {
+            $dropped = false;
+            $idx = array_keys(array_filter($places, fn ($p) => $p['found']));
+            for ($n = 1; $n < count($idx) - 1; $n++) {
+                [$prev, $i, $next] = [$idx[$n - 1], $idx[$n], $idx[$n + 1]];
+                if ($d($i, $prev) > self::OUTLIER_M && $d($i, $next) > self::OUTLIER_M && $d($prev, $next) < self::OUTLIER_M) {
+                    $places[$i] = array_merge($places[$i], ['found' => false, 'matched' => ($places[$i]['matched'] ?? '').' (too far from the rest of the route — ignored)']);
+                    $dropped = true;
+                    break;
                 }
             }
-            $prev = $idx[$n - 1] ?? null;
-            $next = $idx[$n + 1] ?? null;
-            $neighboursClose = $prev !== null && $next !== null
-                && G::dist($places[$prev]['lat'], $places[$prev]['lng'], $places[$next]['lat'], $places[$next]['lng']) < self::OUTLIER_M;
-            if ($near && min($near) > self::OUTLIER_M && ($neighboursClose || count($near) === 1)) {
-                $places[$i] = array_merge($places[$i], ['found' => false, 'matched' => ($places[$i]['matched'] ?? '').' (too far from the rest of the route — ignored)']);
-            }
-        }
+        } while ($dropped);
 
         return $places;
     }
