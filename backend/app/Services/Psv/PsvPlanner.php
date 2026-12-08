@@ -52,6 +52,12 @@ class PsvPlanner
     /** @var array<int, bool> */
     private array $scheduled = [];
 
+    /** @var array<int, array{now: float, list: list<int>}> */
+    private array $departures = [];
+
+    /** Milliseconds spent in each part of the last lookup (for diagnostics). */
+    public array $timings = [];
+
     /**
      * @return array{options: list<array>, walk: ?array, routes_available: int}
      */
@@ -66,17 +72,27 @@ class PsvPlanner
         $this->geo = [];
         $this->timed = [];
         $this->scheduled = [];
+        $this->departures = [];
+        $this->timings = [];
+        $mark = microtime(true);
+        $lap = function (string $part) use (&$mark) {
+            $this->timings[$part] = (int) round((microtime(true) - $mark) * 1000);
+            $mark = microtime(true);
+        };
 
         // Only the routes that come near the two ends are read: the index says which they are.
         $this->index = PsvIndex::get();
+        $lap('index');
         $nearFrom = PsvIndex::routesNear($this->index, $fromLat, $fromLng, $this->walkMax / self::WALK_FACTOR);
         $nearTo = PsvIndex::routesNear($this->index, $toLat, $toLng, $this->walkMax / self::WALK_FACTOR);
         $routes = ($ids = array_keys($nearFrom + $nearTo)) === [] ? collect()
             : PsvRoute::query()->published()->with(['stops', 'serviceArea'])->whereIn('id', $ids)->get()->filter(fn (PsvRoute $r) => count($r->path ?? []) >= 2)->values();
         foreach ($routes as $r) {
-            $cum = G::cumulative($r->path);
-            $this->geo[$r->id] = ['path' => $r->path, 'cum' => $cum, 'len' => (float) end($cum)];
+            $path = $r->path;
+            $cum = G::cumulative($path);
+            $this->geo[$r->id] = ['path' => $path, 'cum' => $cum, 'len' => (float) end($cum)];
         }
+        $lap('load');
 
         $direct = G::dist($fromLat, $fromLng, $toLat, $toLng);
         $walk = $direct * self::WALK_FACTOR <= 1500 ? ['distance_m' => $this->walkM($direct), 'minutes' => $this->walkMin($direct)] : null;
@@ -85,15 +101,25 @@ class PsvPlanner
         $boardable = $routes->filter(fn (PsvRoute $r) => isset($nearFrom[$r->id]) && $this->near($r, $fromLat, $fromLng, $this->walkMax))->values();
         $alightable = $routes->filter(fn (PsvRoute $r) => isset($nearTo[$r->id]) && $this->near($r, $toLat, $toLng, $this->walkMax))->values();
 
+        $lap('near');
         $options = [];
+        $served = []; // routes that make the whole trip themselves, and are running
         foreach ($boardable as $r) {
             if ($o = $this->direct($r, $fromLat, $fromLng, $toLat, $toLng)) {
                 $options[] = $o;
+                if (($o['legs'][1]['_running'] ?? true) !== false) {
+                    $served[$r->id] = true;
+                }
             }
         }
-        foreach ($this->transfers($boardable, $alightable, $fromLat, $fromLng, $toLat, $toLng) as $o) {
+        $lap('direct');
+        // A change is not looked for from, or onto, a route that already makes the trip.
+        $changeFrom = $boardable->reject(fn (PsvRoute $r) => isset($served[$r->id]))->values();
+        $changeOnto = $alightable->reject(fn (PsvRoute $r) => isset($served[$r->id]))->values();
+        foreach ($this->transfers($changeFrom, $changeOnto, $fromLat, $fromLng, $toLat, $toLng) as $o) {
             $options[] = $o;
         }
+        $lap('changes');
 
         $options = collect($options)->map(fn (array $o) => $this->finish($o, $when))
             // Running routes first; then quickest, counting a change as a little extra.
@@ -105,6 +131,8 @@ class PsvPlanner
         if ($bestDirect !== null) {
             $options = $options->reject(fn (array $o) => $o['transfers'] > 0 && $o['minutes'] + self::TRANSFER_PENALTY_MIN >= $bestDirect)->values();
         }
+
+        $lap('finish');
 
         return [
             'options' => $options->take(self::MAX_OPTIONS)->values()->all(),
@@ -148,7 +176,8 @@ class PsvPlanner
         foreach ($alightable as $b) {
             if ($alight = $this->access($b, $tLat, $tLng, 0.0, null, $this->walkMax)[0] ?? null) {
                 $ends[$b->id] = ['route' => $b, 'offset' => $alight['offset'], 'at' => $this->clock($b, $alight['offset']),
-                    'after' => $this->usualWait($b) + $this->walkS($alight['distance']), 'clocks' => []];
+                    'after' => $this->walkS($alight['distance']), 'clocks' => [],
+                    'usual' => $this->usualWait($b), 'now' => $this->scheduled($b) ? $this->departures($b)['now'] : null];
             }
         }
         if ($ends === []) {
@@ -161,9 +190,13 @@ class PsvPlanner
         foreach ($boardable as $a) {
             [$operator, $number, $points] = $this->index['routes'][$a->id] ?? [null, null, []];
             foreach ($this->access($a, $fLat, $fLng, 0.0, null, $this->walkMax) as $board) {
-                $start = $this->walkS($board['distance']) + $this->usualWait($a) - $this->clock($a, $board['offset']);
-                foreach ($points as $p) {
-                    if ($p[0] < $board['offset'] + self::MIN_RIDE_M) {
+                $wait = $this->wait($a, $board['offset'], $this->walkS($board['distance']));
+                // A route that isn't running now is weighed as a day away, so running ones are worked out first.
+                $start = $this->walkS($board['distance']) + $wait['s'] + ($wait['running'] === false ? 86400 : 0) - $this->clock($a, $board['offset']);
+                $last = count($points) - 1;
+                foreach ($points as $n => $p) {
+                    // On a route that can be left anywhere, every second point is enough to find the routes it meets.
+                    if ($p[0] < $board['offset'] + self::MIN_RIDE_M || ($p[3] === null && $n % 2 === 1 && $n !== $last)) {
                         continue;
                     }
                     $soFar = null;
@@ -193,10 +226,19 @@ class PsvPlanner
                                         continue;
                                     }
                                     $soFar ??= $start + $this->clock($a, $p[0]);
-                                    $seconds = $soFar + $this->walkS($d) + $end['at'] - ($clocks[$k] ??= $this->clock($end['route'], $q[0])) + $end['after'];
+                                    $lead = $clocks[$k] ??= $this->clock($end['route'], $q[0]);
+                                    $there = $soFar + $this->walkS($d);
+                                    $hold = $end['usual'];
+                                    if ($end['now'] !== null) {
+                                        // Timetabled: the wait for the next departure to reach this point.
+                                        $due = $this->nextDeparture($end['route'], $end['now'] + ($there % 86400) - $lead);
+                                        $hold = $due === null ? 86400 : $due + $lead - $end['now'] - ($there % 86400);
+                                        $hold = $hold > self::MAX_WAIT_S ? 86400 : $hold;
+                                    }
+                                    $seconds = $there + $hold + $end['at'] - $lead + $end['after'];
                                     $key = $a->id.':'.$bid;
                                     if (! isset($best[$key]) || $seconds < $best[$key][0]) {
-                                        $best[$key] = [$seconds, $a, $end['route'], $board, $p];
+                                        $best[$key] = [$seconds, $a, $end['route'], $board, $n];
                                     }
                                 }
                                 unset($clocks);
@@ -209,17 +251,35 @@ class PsvPlanner
         usort($best, fn ($x, $y) => $x[0] <=> $y[0]);
 
         $out = [];
-        foreach (array_slice($best, 0, self::MAX_TRANSFERS_TRIED) as [, $a, $b, $board, $p]) {
-            $off = ['offset' => (float) $p[0], 'lat' => $p[1], 'lng' => $p[2], 'distance' => 0.0, 'name' => $p[3] ?? $this->stopNear($a, $p[0])];
-            $join = $this->access($b, $off['lat'], $off['lng'], 0.0, null, $this->transferMax)[0] ?? null;
-            $alight = $join ? ($this->access($b, $tLat, $tLng, $join['offset'] + self::MIN_RIDE_M, null, $this->walkMax)[0] ?? null) : null;
-            if (! $alight) {
+        foreach (array_slice($best, 0, self::MAX_TRANSFERS_TRIED) as [, $a, $b, $board, $n]) {
+            $points = $this->index['routes'][$a->id][2];
+            $chosen = null;
+            // The point found, and the ones either side of it (every second point was skipped above).
+            foreach ([$n, $n - 1, $n + 1] as $m) {
+                $p = $points[$m] ?? null;
+                if ($p === null || $p[0] < $board['offset'] + self::MIN_RIDE_M) {
+                    continue;
+                }
+                $off = ['offset' => (float) $p[0], 'lat' => $p[1], 'lng' => $p[2], 'distance' => 0.0, 'name' => $p[3] ?? $this->stopNear($a, $p[0])];
+                $join = $this->access($b, $off['lat'], $off['lng'], 0.0, null, $this->transferMax)[0] ?? null;
+                $alight = $join ? ($this->access($b, $tLat, $tLng, $join['offset'] + self::MIN_RIDE_M, null, $this->walkMax)[0] ?? null) : null;
+                if (! $alight) {
+                    continue;
+                }
+                $waitA = $this->wait($a, $board['offset'], $this->walkS($board['distance']));
+                $atChange = $this->walkS($board['distance']) + $waitA['s'] + $this->rideS($a, $board['offset'], $off['offset']) + $this->walkS($join['distance']);
+                $waitB = $this->wait($b, $join['offset'], $atChange);
+                $seconds = $atChange + $waitB['s'] + $this->rideS($b, $join['offset'], $alight['offset']) + $this->walkS($alight['distance']);
+                $rank = $seconds + ($waitA['running'] === false || $waitB['running'] === false ? 86400 : 0);
+                if ($chosen === null || $rank < $chosen[0]) {
+                    $chosen = [$rank, $seconds, $off, $join, $alight, $waitA, $waitB];
+                }
+            }
+            if ($chosen === null) {
                 continue;
             }
-            $waitA = $this->wait($a, $board['offset'], $this->walkS($board['distance']));
-            $atChange = $this->walkS($board['distance']) + $waitA['s'] + $this->rideS($a, $board['offset'], $off['offset']) + $this->walkS($join['distance']);
-            $waitB = $this->wait($b, $join['offset'], $atChange);
-            $out[] = ['seconds' => $atChange + $waitB['s'] + $this->rideS($b, $join['offset'], $alight['offset']) + $this->walkS($alight['distance']), 'legs' => [
+            [, $seconds, $off, $join, $alight, $waitA, $waitB] = $chosen;
+            $out[] = ['seconds' => $seconds, 'legs' => [
                 $this->walkLeg([$fLat, $fLng], $board, 'to_route'),
                 $this->rideLeg($a, $board, $off, $waitA),
                 $this->walkLeg($off, $join, 'change'),
@@ -475,20 +535,10 @@ class PsvPlanner
         if (! $this->scheduled($r)) {
             return ['s' => $usual, 'at' => null, 'running' => null];
         }
-        $local = $this->local($r, $this->when);
-        $arrive = $local->secondsSinceMidnight() + $elapsed;
+        $arrive = $this->departures($r)['now'] + $elapsed;
         $lead = $this->timeAt($r, $offset) ?? $this->bySpeed($r, $offset);
-        $day = $local->dayOfWeekIso;
-        $best = null;
-        // Today's departures, yesterday's that run past midnight, and tomorrow's first.
-        foreach ([[$day === 1 ? 7 : $day - 1, -86400], [$day, 0], [$day === 7 ? 1 : $day + 1, 86400]] as [$d, $shift]) {
-            foreach ($r->timetable[$d] ?? $r->timetable[(string) $d] ?? [] as $departure) {
-                $at = $departure + $shift + $lead;
-                if ($at >= $arrive && ($best === null || $at < $best)) {
-                    $best = $at;
-                }
-            }
-        }
+        $departure = $this->nextDeparture($r, $arrive - $lead);
+        $best = $departure === null ? null : $departure + $lead;
         if ($best === null) {
             return ['s' => $usual, 'at' => null, 'running' => false];
         }
@@ -497,5 +547,48 @@ class PsvPlanner
 
         // Too far off to be worth waiting for: shown as not running now, with when it next comes.
         return $wait > self::MAX_WAIT_S ? ['s' => $usual, 'at' => $clock, 'running' => false] : ['s' => $wait, 'at' => $clock, 'running' => true];
+    }
+
+    /**
+     * The route's departures around now, in seconds from today's midnight (local time) and in order: yesterday's that
+     * run past midnight, today's, and tomorrow's.
+     *
+     * @return array{now: float, list: list<int>}
+     */
+    private function departures(PsvRoute $r): array
+    {
+        if (isset($this->departures[$r->id])) {
+            return $this->departures[$r->id];
+        }
+        $local = $this->local($r, $this->when);
+        $day = $local->dayOfWeekIso;
+        $timetable = $r->timetable ?? [];
+        $list = [];
+        foreach ([[$day === 1 ? 7 : $day - 1, -86400], [$day, 0], [$day === 7 ? 1 : $day + 1, 86400]] as [$d, $shift]) {
+            foreach ($timetable[$d] ?? $timetable[(string) $d] ?? [] as $departure) {
+                $list[] = (int) $departure + $shift;
+            }
+        }
+        sort($list);
+
+        return $this->departures[$r->id] = ['now' => (float) $local->secondsSinceMidnight(), 'list' => $list];
+    }
+
+    /** The first departure at or after $t (seconds from today's midnight), or null. */
+    private function nextDeparture(PsvRoute $r, float $t): ?int
+    {
+        $list = $this->departures($r)['list'];
+        $lo = 0;
+        $hi = count($list);
+        while ($lo < $hi) {
+            $mid = ($lo + $hi) >> 1;
+            if ($list[$mid] < $t) {
+                $lo = $mid + 1;
+            } else {
+                $hi = $mid;
+            }
+        }
+
+        return $list[$lo] ?? null;
     }
 }
