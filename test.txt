@@ -1,0 +1,359 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\GeoJsonTest[39m
+  [32;1m✓[39;22m[90m [39m[90mpolygon with hole[39m
+  [32;1m✓[39;22m[90m [39m[90mmultipolygon and point list[39m
+  [32;1m✓[39;22m[90m [39m[90mrectangle helper[39m
+  [32;1m✓[39;22m[90m [39m[90mout of range position is rejected[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\AccountAndLegalTest[39m
+  [32;1m✓[39;22m[90m [39m[90ma rider deletes their account in the app[39m[90m                            [39m [90m6.32s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma driver who owes cash commission must settle first[39m[90m                 [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mthe public page deletes an account with a code to the phone[39m[90m         [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mterms and privacy are public and edited in admin[39m[90m                    [39m [90m0.30s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\AdminPanelTest[39m
+  [32;1m✓[39;22m[90m [39m[90mguests are sent to login and non admins are refused[39m[90m                 [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can log in with phone and password[39m[90m                            [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mevery admin screen renders[39m[90m                                          [39m [90m1.74s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin files and live data are admin only[39m[90m                            [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin makes a promo code and gives credit[39m[90m                           [39m [90m0.32s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\AppFeaturesTest[39m
+  [32;1m✓[39;22m[90m [39m[90mconfig lists feature switches and admin changes them[39m[90m                [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mapp link signs in once and opens the page[39m[90m                           [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90meach action has its own rate limit[39m[90m                                  [39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mapp pages can live on their own support host[39m[90m                        [39m [90m0.03s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\AutoSurgeTest[39m
+  [32;1m✓[39;22m[90m [39m[90mbusy area raises fares capped and falls back[39m[90m                        [39m [90m0.18s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\CapacityTest[39m
+  [32;1m✓[39;22m[90m [39m[90mquotes only include types that fit[39m[90m                                  [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrequest rejects party too big for type[39m[90m                              [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdispatch skips vehicles without requested features or space[39m[90m         [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdriver declares capacity and features[39m[90m                               [39m [90m0.10s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\DispatchStrategyTest[39m
+  [32;1m✓[39;22m[90m [39m[90mdefault setting exists and an area setting overrides it[39m[90m             [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mwaves offer the nearest batch then the next[39m[90m                         [39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90man empty ring widens at once without using a wave[39m[90m                   [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mnobody anywhere ends after the set number of waves[39m[90m                  [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma driver coming online is found on a later wave[39m[90m                     [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mbroadcast offers everyone in range at once[39m[90m                          [39m [90m0.15s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlongest waiting driver goes first[39m[90m                                   [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mgoing online and finishing a ride restart the waiting clock[39m[90m         [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfastest arrival by road uses the route matrix[39m[90m                       [39m [90m0.24s[39m  
+  [32;1m✓[39;22m[90m [39m[90mroute matrix failure falls back to straight line estimates[39m[90m          [39m [90m0.20s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin edits the default and adds an area override[39m[90m                   [39m [90m0.34s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\DocumentReminderTest[39m
+  [32;1m✓[39;22m[90m [39m[90mreminders go out once at 30 and 7 days and on expiry[39m[90m                [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mno reminder when a new copy is waiting and fleet cars remind the ow[39m[90m…[39m [90m0.11s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\DocumentTest[39m
+  [32;1m✓[39;22m[90m [39m[90mchecklist lists required documents including area specific[39m[90m          [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mupload validation rules[39m[90m                                             [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlarge photos are downscaled and stored privately[39m[90m                    [39m [90m0.25s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdriver cannot be approved until documents are approved[39m[90m              [39m [90m0.31s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreject requires note and reupload supersedes[39m[90m                        [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mexpired documents block going online[39m[90m                                [39m [90m0.33s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfile access rules[39m[90m                                                   [39m [90m0.29s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\DriverLocationRedisTest[39m
+  [32;1m✓[39;22m[90m [39m[90mnearby idle filters by state type and distance[39m[90m                      [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mposition heartbeat and offline[39m[90m                                      [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdrivers with expired heartbeat are dropped[39m[90m                          [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma ping restores a driver whose record was lost[39m[90m                      [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcars near are rough and anonymous[39m[90m                                   [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\DriverPresenceTest[39m
+  [32;1m✓[39;22m[90m [39m[90ma gap in pings no longer leaves an online driver without rides[39m[90m      [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90moffline pings are ignored and silent drivers are set offline[39m[90m        [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mriders see free cars nearby without driver details[39m[90m                  [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mthe riders trip snapshot has the route to draw[39m[90m                      [39m [90m0.17s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\FareAdjustmentTest[39m
+  [32;1m✓[39;22m[90m [39m[90mlower fare on a card ride refunds part to the card and cuts the dri[39m[90m…[39m [90m0.25s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcash ride lower as credit and higher is owed[39m[90m                        [39m [90m0.16s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\FaviconTest[39m
+  [32;1m✓[39;22m[90m [39m[90mportal and app pages link the favicon over https behind the proxy[39m[90m   [39m [90m0.06s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\FleetPortalTest[39m
+  [32;1m✓[39;22m[90m [39m[90msign up then register the fleet[39m[90m                                     [39m [90m0.22s[39m  
+  [32;1m✓[39;22m[90m [39m[90meach login only sees its own fleet[39m[90m                                  [39m [90m0.15s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcars with documents and edits going back for a check[39m[90m                [39m [90m0.47s[39m  
+  [32;1m✓[39;22m[90m [39m[90minvite a driver choose cars and remove them[39m[90m                         [39m [90m0.36s[39m  
+  [32;1m✓[39;22m[90m [39m[90moverview trips and statement with cash handover[39m[90m                     [39m [90m0.45s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin approves suspends and moves a drivers car into a fleet[39m[90m        [39m [90m0.50s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\FleetTest[39m
+  [32;1m✓[39;22m[90m [39m[90minvited driver accepts sees the fleet car and drives it[39m[90m             [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90man invite by phone waits for the driver to sign up and can be decli[39m[90m…[39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mone driver per car[39m[90m                                                  [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mthe fleet is paid and cash is tracked per driver[39m[90m                    [39m [90m0.24s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtips go to the driver unless the fleet keeps them[39m[90m                   [39m [90m0.27s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtaking the car away mid trip lets the trip finish then sets the dri[39m[90m…[39m [90m0.20s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtaking the car away while idle sets the driver offline at once[39m[90m      [39m [90m0.17s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GeoTest[39m
+  [32;1m✓[39;22m[90m [39m[90mpoints resolve to area and zone[39m[90m                                     [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mestimate rejects unserved and blocked and cross area[39m[90m                [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can create area from point list and bad polygon is rejected[39m[90m   [39m [90m0.11s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\GoogleMapsTest[39m
+  [32;1m✓[39;22m[90m [39m[90mpolyline decodes to lng lat[39m[90m                                         [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mestimate uses google routes and returns route once[39m[90m                  [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mroutes failure falls back to haversine[39m[90m                              [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mplaces autocomplete details and reverse[39m[90m                             [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mplaces without key is 503 and config reports it[39m[90m                     [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mgoogle error becomes 503 not 500[39m[90m                                    [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mnearby places for saving a place[39m[90m                                    [39m [90m0.09s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\NavigationPolicyTest[39m
+  [32;1m✓[39;22m[90m [39m[90moff by default and nothing is counted[39m[90m                               [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mon counts each destination and stops at the monthly limit[39m[90m           [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90monly the trips driver can ask and only while active[39m[90m                 [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin page switches it on and shows usage[39m[90m                           [39m [90m0.28s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\NearRiderTest[39m
+  [32;1m✓[39;22m[90m [39m[90mthe driver must be near the rider or the pickup to arrive and start[39m[90m [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mat the pickup pin is fine and the check can be switched off[39m[90m         [39m [90m0.13s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\OtpAuthTest[39m
+  [32;1m✓[39;22m[90m [39m[90mnew rider signs up with phone and email and gets the code on both[39m[90m   [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90msignup needs an email and it must be unused[39m[90m                         [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90motp email job sends through the email gateway[39m[90m                       [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90msms failure still succeeds when the email goes out[39m[90m                  [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mwrong code is rejected[39m[90m                                              [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdriver registration creates profile[39m[90m                                 [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90munauthenticated api returns 401 json[39m[90m                                [39m [90m0.09s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PaymentTest[39m
+  [32;1m✓[39;22m[90m [39m[90madd card via hosted page becomes default[39m[90m                            [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcard ride without card is rejected[39m[90m                                  [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhold placed at request then dispatch starts[39m[90m                         [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90m3ds card waits for rider then dispatches[39m[90m                            [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdeclined hold cancels request[39m[90m                                       [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfinal fare captured from hold and rest released[39m[90m                     [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90moverrun beyond hold is topped up from saved card[39m[90m                    [39m [90m0.20s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcancel before accept voids hold[39m[90m                                     [39m [90m0.15s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcancel after accept takes fee from hold[39m[90m                             [39m [90m0.17s[39m  
+  [32;1m✓[39;22m[90m [39m[90mno drivers timeout releases hold[39m[90m                                    [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcard in use cannot be removed[39m[90m                                       [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90moutstanding balance blocks new requests[39m[90m                             [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpay owed amount on hosted page[39m[90m                                      [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpay owed amount with saved card[39m[90m                                     [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90munsigned test pages are rejected[39m[90m                                    [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcard unavailable without gateway[39m[90m                                    [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can waive[39m[90m                                                     [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin marks a cash cancellation fee paid to the driver[39m[90m              [39m [90m0.19s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PayoutsTest[39m
+  [32;1m✓[39;22m[90m [39m[90mcard and cash rides tips and a payout on the driver statement[39m[90m       [39m [90m0.32s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpromo on a cash ride is owed back to the driver[39m[90m                     [39m [90m0.12s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PluginTest[39m
+  [32;1m✓[39;22m[90m [39m[90mplugins listed with config schema[39m[90m                                   [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90msecrets are encrypted masked and preserved on update[39m[90m                [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90motp goes through active sms gateway[39m[90m                                 [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfailed sms is a clear 503 and can be retried at once[39m[90m                [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mgateway test endpoint records result[39m[90m                                [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mgateway command creates updates and keeps secrets[39m[90m                   [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mgateway command test failure is recorded and fails[39m[90m                  [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtwilio without from uses the accounts sms number[39m[90m                    [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtwilio account without sms number says so[39m[90m                           [39m [90m0.08s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PortalHostsTest[39m
+  [32;1m✓[39;22m[90m [39m[90meach hostname opens only its own portal[39m[90m                             [39m [90m0.07s[39m  
+  [32;1m✓[39;22m[90m [39m[90man admin login on the fleet portal is refused with a clear message[39m[90m  [39m [90m0.48s[39m  
+  [32;1m✓[39;22m[90m [39m[90manyone changes their password on my profile[39m[90m                         [39m [90m0.22s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PricingTest[39m
+  [32;1m✓[39;22m[90m [39m[90mall types quoted and money adds up[39m[90m                                  [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mminimum fare and vat[39m[90m                                                [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mairport pickup fee applies only on pickup[39m[90m                           [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlate night multiplier wraps midnight[39m[90m                                [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90msurge stacks with time multiplier and expires[39m[90m                       [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfixed route replaces metered fare both ways[39m[90m                         [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin simulate shows commission and driver share[39m[90m                    [39m [90m0.11s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PromosReferralsTest[39m
+  [32;1m✓[39;22m[90m [39m[90mpromo code on a cash ride and its limits[39m[90m                            [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreferral rewards both after the first ride and credit pays part of[39m[90m… [39m [90m0.22s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PsvAdminTest[39m
+  [32;1m✓[39;22m[90m [39m[90mdraw a route then edit and publish it[39m[90m                               [39m [90m0.34s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma route with no line cannot be published[39m[90m                            [39m [90m0.20s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreturn route[39m[90m                                                        [39m [90m0.15s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrecorded drive becomes a draft route[39m[90m                                [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mroute mappers[39m[90m                                                       [39m [90m0.26s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpsv switch in app features[39m[90m                                          [39m [90m0.17s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PsvRouteDrafterTest[39m
+  [32;1m✓[39;22m[90m [39m[90mreads the transport authority wording[39m[90m                               [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreads other wordings[39m[90m                                                [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhooks and trips round a block are taken out of a drafted line[39m[90m       [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtells the road asked for from a side road with a similar name[39m[90m       [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdrafts a line and reports what it used[39m[90m                              [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtoo few places found[39m[90m                                                [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin draws a route line from its description[39m[90m                       [39m [90m0.21s[39m  
+
+  [39;41;1m FAIL [39;49;22m[39m Tests\Feature\PsvTaImportTest[39m
+  [32;1m✓[39;22m[90m [39m[90mreads the route lists and pages[39m[90m                                     [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma check run saves nothing[39m[90m                                           [39m [90m0.03s[39m  
+  [31;1m⨯[39;22m[90m [39m[90mimports drafts and draws both directions[39m[90m                            [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrunning again changes nothing and never touches a published route[39m[90m   [39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90msays so when the site cannot be read[39m[90m                                [39m [90m0.82s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PsvTest[39m
+  [32;1m✓[39;22m[90m [39m[90mpsv is off until switched on[39m[90m                                        [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdirect trip on one route[39m[90m                                            [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mboarding part way along the route[39m[90m                                   [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma route only runs one way[39m[90m                                           [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mno routes yet[39m[90m                                                       [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mchanging routes[39m[90m                                                     [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma change is not offered when one route does the trip[39m[90m                [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdraft routes are not shown to riders[39m[90m                                [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtoo far to walk[39m[90m                                                     [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mroutes outside their hours are marked[39m[90m                               [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mshort trips also say how long the walk is[39m[90m                           [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mroute list and detail[39m[90m                                               [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstops are ordered along the line[39m[90m                                    [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpublish checks[39m[90m                                                      [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlearner is hidden from everyone else[39m[90m                                [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlearner works while psv is off for riders[39m[90m                           [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrecording a drive[39m[90m                                                   [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstarting again closes the open recording[39m[90m                            [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mbad fixes are cleaned out of the line[39m[90m                               [39m [90m0.08s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\PushNotificationTest[39m
+  [32;1m✓[39;22m[90m [39m[90mfcm signs in with the service account and sends a loud offer[39m[90m        [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdead tokens are forgotten and other errors keep them[39m[90m                [39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90mno push gateway means nothing is sent[39m[90m                               [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90mride events notify the right person[39m[90m                                 [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90man admin cancelling their own ride is labelled rider[39m[90m                [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdevice tokens follow the signed in account[39m[90m                          [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90minstaller command reads the key from a file and tests it[39m[90m            [39m [90m0.10s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\RiderRatingTest[39m
+  [32;1m✓[39;22m[90m [39m[90mdriver rates the rider and the average shows to drivers only[39m[90m        [39m [90m0.13s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\SafetyTest[39m
+  [32;1m✓[39;22m[90m [39m[90mshare my trip link shows it live without login then expires[39m[90m         [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90msos alerts every admin and lists emergency numbers[39m[90m                  [39m [90m0.17s[39m  
+  [32;1m✓[39;22m[90m [39m[90mchat between rider and driver during the trip[39m[90m                       [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mvideo call rings relays webrtc signalling and ends[39m[90m                  [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90munanswered call is missed and phone bridge uses twilio[39m[90m              [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcall diagnostics show what each phone offered and turn test prints[39m[90m… [39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcall setup reaches the other phone byte for byte[39m[90m                    [39m [90m0.10s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\SavedPlacesTest[39m
+  [32;1m✓[39;22m[90m [39m[90mhome work and others[39m[90m                                                [39m [90m0.05s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ScheduledRidesTest[39m
+  [32;1m✓[39;22m[90m [39m[90mbook for later then dispatch starts before pickup[39m[90m                   [39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcard booking holds the card at dispatch time and cancel is free[39m[90m     [39m [90m0.15s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlimits switch off and missed bookings[39m[90m                               [39m [90m0.12s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ShopDeliveryTest[39m
+  [32;1m✓[39;22m[90m [39m[90mfull delivery store hands over and the customer pin finishes it[39m[90m     [39m [90m0.43s[39m  
+  [32;1m✓[39;22m[90m [39m[90mneed driver now and ready send at once without duplicates[39m[90m           [39m [90m0.22s[39m  
+  [32;1m✓[39;22m[90m [39m[90mnobody takes it retries then alerts and the customer may cancel[39m[90m     [39m [90m0.22s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdriver cancels a new job goes out and a store decline calls off the[39m[90m…[39m [90m0.28s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdrivers switch deliveries on in the app[39m[90m                             [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtips at checkout and after delivery go to the driver[39m[90m                [39m [90m0.26s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ShopOrdersTest[39m
+  [32;1m✓[39;22m[90m [39m[90mbrowse categories stores and the menu without signing in[39m[90m            [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mquote prices items options delivery and fees[39m[90m                        [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mquote rejects what the store cannot do[39m[90m                              [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90morder holds the card store accepts and marks ready[39m[90m                  [39m [90m0.32s[39m  
+  [32;1m✓[39;22m[90m [39m[90mout of stock items need the customers ok[39m[90m                            [39m [90m0.32s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcustomer says no to changes cancels and releases[39m[90m                    [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcancel decline and expiry release the card[39m[90m                          [39m [90m0.31s[39m  
+  [32;1m✓[39;22m[90m [39m[90m3ds then declined cards[39m[90m                                             [39m [90m0.17s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstores only see and act on their own orders[39m[90m                         [39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin sees orders and payments[39m[90m                                      [39m [90m0.29s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpromo code and ride credit at checkout and returned if cancelled[39m[90m    [39m [90m0.17s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ShopStoresTest[39m
+  [32;1m✓[39;22m[90m [39m[90mreference data categories store documents and a delivery rate card[39m[90m… [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90msign up with a phone code then register the store[39m[90m                   [39m [90m0.20s[39m  
+  [32;1m✓[39;22m[90m [39m[90msign up reuses an existing rider account but never an admins[39m[90m        [39m [90m0.19s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlog in with phone or email and reset the password with a code[39m[90m       [39m [90m0.47s[39m  
+  [32;1m✓[39;22m[90m [39m[90meach login only ever sees its own store[39m[90m                             [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mproducts with photos sizes options and sold out[39m[90m                     [39m [90m0.24s[39m  
+  [32;1m✓[39;22m[90m [39m[90mowners manage staff and settings staff cannot[39m[90m                       [39m [90m0.38s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstore settings save hours and operations[39m[90m                            [39m [90m0.17s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdocuments approval and opening for business[39m[90m                         [39m [90m0.55s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin sets fees categories and a store commission[39m[90m                   [39m [90m0.31s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma pin on a repeated copy of the world map is brought back[39m[90m           [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfind the store with address search like the rider app[39m[90m               [39m [90m0.14s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\StopsAndPinTest[39m
+  [32;1m✓[39;22m[90m [39m[90mstops lengthen the route and add the per stop fee[39m[90m                   [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstop limits and geofence[39m[90m                                            [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfixed route does not apply when the ride has stops[39m[90m                  [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpin is shown to the rider only and required to start[39m[90m                [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mtoo many wrong pins lock starting for a while[39m[90m                       [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpin never goes out in broadcasts or offers[39m[90m                          [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrequest with stops and driver reaches them in order[39m[90m                 [39m [90m0.19s[39m  
+  [32;1m✓[39;22m[90m [39m[90mchanging stops before a driver accepts applies at once[39m[90m              [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mmid ride change waits for the driver[39m[90m                                [39m [90m0.17s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreached stops are kept when the rider changes the rest[39m[90m              [39m [90m0.17s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrider can withdraw a pending change and others cannot touch it[39m[90m      [39m [90m0.15s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\StripePaymentTest[39m
+  [32;1m✓[39;22m[90m [39m[90mcard is saved through stripe checkout[39m[90m                               [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhold is a manual capture payment intent in bbd[39m[90m                      [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfinal fare is captured from the hold[39m[90m                                [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfare above the hold captures the hold and charges the difference[39m[90m    [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcancel releases the hold[39m[90m                                            [39m [90m0.14s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcancellation fee is captured from the hold[39m[90m                          [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdeclined card cancels the request[39m[90m                                   [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90m3d secure sends the rider to stripe[39m[90m                                 [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90msigned webhook on the stripe address is applied[39m[90m                     [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90mall four registered event types are understood[39m[90m                      [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mwebhook with a bad signature is rejected[39m[90m                            [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90msignature check[39m[90m                                                     [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrefund goes to stripe in cents[39m[90m                                      [39m [90m0.18s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrequests use the secret key and idempotency keys[39m[90m                    [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mconnection test reports mode[39m[90m                                        [39m [90m0.09s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\SupportTest[39m
+  [32;1m✓[39;22m[90m [39m[90mhelp pages lost item ticket and staff reply[39m[90m                         [39m [90m0.43s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\TipsTest[39m
+  [32;1m✓[39;22m[90m [39m[90mtip a finished ride by card once[39m[90m                                    [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mno tip after the window when off or declined[39m[90m                        [39m [90m0.15s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\TripLifecycleTest[39m
+  [32;1m✓[39;22m[90m [39m[90mfull happy path with money split[39m[90m                                    [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90msecond driver cannot accept taken trip[39m[90m                              [39m [90m0.12s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrider cancel after accept incurs fee and is owed[39m[90m                    [39m [90m0.13s[39m  
+  [32;1m✓[39;22m[90m [39m[90moffers show estimated earnings and driver can see a trip the rider[39m[90m… [39m [90m0.16s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrider cancel before accept is free[39m[90m                                  [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrider cannot have two active trips[39m[90m                                  [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrequest outside service area is rejected[39m[90m                            [39m [90m0.09s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdriver without documents cannot go online[39m[90m                           [39m [90m0.10s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstate machine rejects skipping steps[39m[90m                                [39m [90m0.09s[39m  
+  [31m────────────────────────────────────────────────────────────────────────────[39m  
+  [41;1m FAILED [49;22m [1mTests\Feature\PsvTaImportTest[22m [90m>[39m imports drafts an… [41;1m ErrorException [49;22m  
+[39;1m  Indirect modification of overloaded property App\Models\PsvRoute::$path has no effect[39;22m
+
+  at [32mtests/Feature/PsvTaImportTest.php[39m:[32m138[39m
+    134▕         $this->assertStringStartsWith('Town Terminal to Newton via Mid Road, Lost Lane', $out->source_description);
+    135▕ 
+    136▕         // The way out runs terminal → Newton; the way back Newton → Other Road → terminal.
+    137▕         $this->assertEqualsWithDelta([13.10, -59.62], $out->path[0], 0.0001);
+  ➜ 138▕         $this->assertEqualsWithDelta([13.10, -59.56], end($out->path), 0.0001);
+    139▕         $this->assertStringContainsString('Lost Lane', $out->source_notes);
+    140▕         $this->assertEqualsWithDelta([13.10, -59.56], $back->path[0], 0.0001);
+    141▕         $this->assertEqualsWithDelta([13.10, -59.62], end($back->path), 0.0001);
+    142▕         $this->assertGreaterThan($out->length_m, $back->length_m); // it went round by Other Road
+
+
+  [90mTests:[39m    [31;1m1 failed[39;22m[90m,[39m[39m [39m[32;1m253 passed[39;22m[90m (2546 assertions)[39m
+  [90mDuration:[39m [39m44.92s[39m
+
