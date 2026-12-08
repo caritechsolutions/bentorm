@@ -213,6 +213,26 @@ class PsvTaImportTest extends TestCase
         $this->assertSame('published', $back->fresh()->status);
     }
 
+    public function test_publishes_what_has_a_line_including_routes_imported_earlier(): void
+    {
+        $this->fakeEverything();
+        $this->artisan('bentorm:psv-import-ta', ['--draw' => true, '--delay' => 0, '--route' => '10'])->assertSuccessful();
+        $this->assertSame(0, PsvRoute::query()->published()->count());
+        // Route 10 loses its lines and its description can no longer be read: nothing to publish there.
+        PsvRoute::query()->where('source_ref', 'like', 'ta:zr:10:%')->get()->each->update(['path' => [], 'source_description' => 'nothing to read']);
+
+        $this->artisan('bentorm:psv-import-ta', ['--publish' => true, '--delay' => 0, '--only' => 'zr'])
+            ->expectsOutputToContain('Published 2 routes; 2 kept as drafts')
+            ->assertSuccessful();
+        $this->assertSame(['draft', 'draft'], PsvRoute::query()->where('source_ref', 'like', 'ta:zr:10:%')->pluck('status')->all());
+        $this->assertSame(['published', 'published'], PsvRoute::query()->where('source_ref', 'like', 'ta:zr:3c:%')->pluck('status')->all());
+
+        // Running it again publishes nothing twice and changes nothing.
+        $this->artisan('bentorm:psv-import-ta', ['--publish' => true, '--delay' => 0, '--only' => 'zr'])
+            ->expectsOutputToContain('Published 0 routes; 2 kept as drafts')
+            ->assertSuccessful();
+    }
+
     public function test_says_so_when_the_site_cannot_be_read(): void
     {
         Http::fake(['www.ta.gov.bb/*' => Http::response('Forbidden', 403)]);

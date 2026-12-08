@@ -13,6 +13,7 @@ use Illuminate\Console\Command;
  *   (no options)   read the site and list what was found. Nothing is saved.
  *   --save         create the routes as drafts (two per route: the way out and the way back).
  *   --draw         also draft each line from its description with Google Maps.
+ *   --publish      also publish every imported route that has a line. Routes without one stay drafts.
  *
  * Safe to run again: routes imported before are found, not duplicated, and a route that already has a line (or is
  * published) is left alone.
@@ -23,6 +24,7 @@ class PsvImportTa extends Command
         {--save : create the routes as drafts}
         {--draw : draft each line from its description (implies --save)}
         {--redraw : draw again over lines drawn before (never over published routes)}
+        {--publish : publish each imported route that has a line, so riders are offered it (implies --draw)}
         {--only= : zr or minibus}
         {--route= : one route code as on the site, e.g. 10 or 3C}
         {--limit=0 : stop after this many routes}
@@ -35,8 +37,9 @@ class PsvImportTa extends Command
 
     public function handle(PsvTaImporter $importer): int
     {
-        $save = $this->option('save') || $this->option('draw') || $this->option('redraw');
-        $draw = $this->option('draw') || $this->option('redraw');
+        $publish = (bool) $this->option('publish');
+        $draw = $this->option('draw') || $this->option('redraw') || $publish;
+        $save = $this->option('save') || $draw;
         if ($draw && ! PsvRouteDrafter::configured()) {
             $this->error('Google Maps is not set up on this server (GOOGLE_MAPS_SERVER_KEY), so lines cannot be drawn.');
 
@@ -81,7 +84,7 @@ class PsvImportTa extends Command
             return self::SUCCESS;
         }
 
-        $totals = ['read' => 0, 'unreadable' => 0, 'created' => 0, 'drawn' => 0, 'skipped' => 0, 'flagged' => 0];
+        $totals = ['read' => 0, 'unreadable' => 0, 'created' => 0, 'drawn' => 0, 'skipped' => 0, 'flagged' => 0, 'published' => 0, 'held' => 0];
         foreach ($list as $n => $item) {
             if ($n > 0 && (int) $this->option('delay') > 0) {
                 usleep((int) $this->option('delay') * 1000);
@@ -130,6 +133,22 @@ class PsvImportTa extends Command
                     $this->line("    ! {$p}");
                 }
             }
+            if ($publish) {
+                foreach (array_filter([$saved['out'], $saved['back']]) as $route) {
+                    $route->refresh();
+                    if ($route->isPublished()) {
+                        continue;
+                    }
+                    if ($route->publishProblems()) {
+                        $totals['held']++;
+                        $this->line("    ! not published ({$route->direction}): it has no line.");
+
+                        continue;
+                    }
+                    $route->update(['status' => 'published']);
+                    $totals['published']++;
+                }
+            }
         }
 
         $this->line('');
@@ -141,6 +160,10 @@ class PsvImportTa extends Command
         }
         if ($draw) {
             $this->info("Drew {$totals['drawn']} lines; left {$totals['skipped']} alone (already drawn or published); {$totals['flagged']} have a note to check.");
+        }
+
+        if ($publish) {
+            $this->info("Published {$totals['published']} routes; {$totals['held']} kept as drafts because they have no line.");
         }
 
         return self::SUCCESS;
