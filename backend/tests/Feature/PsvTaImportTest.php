@@ -135,10 +135,10 @@ class PsvTaImportTest extends TestCase
 
         // The way out runs terminal → Newton; the way back Newton → Other Road → terminal.
         $this->assertEqualsWithDelta([13.10, -59.62], $out->path[0], 0.0001);
-        $this->assertEqualsWithDelta([13.10, -59.56], end($out->path), 0.0001);
+        $this->assertEqualsWithDelta([13.10, -59.56], collect($out->path)->last(), 0.0001);
         $this->assertStringContainsString('Lost Lane', $out->source_notes);
         $this->assertEqualsWithDelta([13.10, -59.56], $back->path[0], 0.0001);
-        $this->assertEqualsWithDelta([13.10, -59.62], end($back->path), 0.0001);
+        $this->assertEqualsWithDelta([13.10, -59.62], collect($back->path)->last(), 0.0001);
         $this->assertGreaterThan($out->length_m, $back->length_m); // it went round by Other Road
         $this->assertNull($back->source_notes);
 
