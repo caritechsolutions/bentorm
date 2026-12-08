@@ -241,11 +241,19 @@ class _OptionCard extends StatelessWidget {
               '${money(option.fare, option.currency)} · walk ${option.walkM} m${option.transfers > 0 ? ' · 1 change' : ''}',
               style: const TextStyle(color: Colors.black54),
             ),
+            if (option.running && rides.first.departsAt != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text('Due at ${rides.first.departsAt} · in about ${rides.first.waitMinutes} min',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
             if (!option.running)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  'Not running right now${rides.first.route!.hours == null ? '' : ' (${rides.first.route!.hours})'}',
+                  rides.any((r) => r.departsAt != null)
+                      ? 'Not running right now · next at ${rides.firstWhere((r) => r.departsAt != null).departsAt}'
+                      : 'Not running right now${rides.first.route!.hours == null ? '' : ' (${rides.first.route!.hours})'}',
                   style: const TextStyle(color: Brand.red, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -337,7 +345,11 @@ class PsvTripScreen extends StatelessWidget {
         ? (r.hailAnywhere ? 'Get on near ${l.board!.name}' : 'Get on at ${l.board!.name}')
         : 'Wait by the road and flag it down';
     final off = l.alight?.name != null ? 'Get off at ${l.alight!.name}' : 'Get off near your destination — tell the driver';
-    final often = r.headwayMinutes != null ? 'About one every ${r.headwayMinutes} min' : 'Wait about ${l.waitMinutes} min';
+    final often = l.departsAt != null
+        ? (option.running ? 'Due at ${l.departsAt} (wait about ${l.waitMinutes} min)' : 'Next one due at ${l.departsAt}')
+        : r.headwayMinutes != null
+            ? 'About one every ${r.headwayMinutes} min'
+            : 'Wait about ${l.waitMinutes} min';
     return ListTile(
       key: Key('psv-step-$i'),
       contentPadding: EdgeInsets.zero,

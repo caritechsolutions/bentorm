@@ -231,8 +231,8 @@ class PsvPlanner
                                     $hold = $end['usual'];
                                     if ($end['now'] !== null) {
                                         // Timetabled: the wait for the next departure to reach this point.
-                                        $due = $this->nextDeparture($end['route'], $end['now'] + ($there % 86400) - $lead);
-                                        $hold = $due === null ? 86400 : $due + $lead - $end['now'] - ($there % 86400);
+                                        $due = $this->nextDeparture($end['route'], $end['now'] + $there - $lead);
+                                        $hold = $due === null ? 86400 : $due + $lead - $end['now'] - $there;
                                         $hold = $hold > self::MAX_WAIT_S ? 86400 : $hold;
                                     }
                                     $seconds = $there + $hold + $end['at'] - $lead + $end['after'];

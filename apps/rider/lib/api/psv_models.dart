@@ -10,6 +10,25 @@ List<LatLngPoint> _path(dynamic v) => [
         if (p is List && p.length >= 2) LatLngPoint(_d(p[0]), _d(p[1])),
     ];
 
+/// "06:05" → "6:05 am", "18:30" → "6:30 pm". Anything else is returned as it is.
+String psvClock(String hhmm) {
+  final parts = hhmm.split(':');
+  final h = parts.length == 2 ? int.tryParse(parts[0]) : null;
+  if (h == null || h < 0 || h > 23) return hhmm;
+  final hour = h % 12 == 0 ? 12 : h % 12;
+  return '$hour:${parts[1]} ${h < 12 ? 'am' : 'pm'}';
+}
+
+/// The departures (from the first stop) on a set of days: "Mon – Fri" → ["6:00 am", …].
+class PsvTimetableDays {
+  const PsvTimetableDays(this.days, this.times);
+  final String days;
+  final List<String> times;
+
+  factory PsvTimetableDays.fromJson(Map<String, dynamic> j) =>
+      PsvTimetableDays('${j['days'] ?? ''}', [for (final t in (j['times'] as List?) ?? const []) psvClock('$t')]);
+}
+
 Color _color(dynamic v) {
   final hex = '$v'.replaceFirst('#', '');
   final n = int.tryParse(hex.length == 6 ? 'FF$hex' : hex, radix: 16);
@@ -36,6 +55,8 @@ class PsvRouteInfo {
     this.stopCount = 0,
     this.stops = const [],
     this.notes,
+    this.scheduled = false,
+    this.timetable = const [],
   });
 
   final String id;
@@ -57,6 +78,10 @@ class PsvRouteInfo {
   final int stopCount;
   final List<PsvPoint> stops;
   final String? notes;
+
+  /// Runs to a timetable (Transport Board buses): waits are until the next departure, not a guess.
+  final bool scheduled;
+  final List<PsvTimetableDays> timetable;
 
   bool get isBus => operator == 'transport_board';
 
@@ -80,6 +105,8 @@ class PsvRouteInfo {
       stopCount: stops is List ? stops.length : _i(stops),
       stops: stops is List ? [for (final s in stops) PsvPoint.fromJson(_m(s))] : const [],
       notes: j['notes'] as String?,
+      scheduled: j['scheduled'] == true,
+      timetable: [for (final d in (j['timetable'] as List?) ?? const []) if (d is Map) PsvTimetableDays.fromJson(_m(d))],
     );
   }
 }
@@ -109,6 +136,7 @@ class PsvLeg {
     this.to,
     this.waitMinutes = 0,
     this.stops = 0,
+    this.departsAt,
   });
 
   final bool isRide;
@@ -127,6 +155,9 @@ class PsvLeg {
   /// Stops passed between boarding and getting off.
   final int stops;
 
+  /// On a timetabled route: when the vehicle is due where the rider gets on ("6:05 am").
+  final String? departsAt;
+
   factory PsvLeg.fromJson(Map<String, dynamic> j) => PsvLeg(
         isRide: j['type'] == 'ride',
         purpose: j['purpose'] as String?,
@@ -139,6 +170,7 @@ class PsvLeg {
         to: j['to'] is Map ? PsvPoint.fromJson(_m(j['to'])) : null,
         waitMinutes: _i(j['wait_minutes']),
         stops: _i(j['stops']),
+        departsAt: j['departs_at'] is String ? psvClock(j['departs_at'] as String) : null,
       );
 }
 

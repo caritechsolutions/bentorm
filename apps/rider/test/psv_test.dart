@@ -219,6 +219,49 @@ void main() {
     await unmount(tester);
   });
 
+  test('timetabled rides say when the bus is due', () {
+    expect([psvClock('06:05'), psvClock('00:05'), psvClock('12:30'), psvClock('18:00'), psvClock('soon')], ['6:05 am', '12:05 am', '12:30 pm', '6:00 pm', 'soon']);
+    final leg = PsvLeg.fromJson({'type': 'ride', 'route': {...route27(), 'scheduled': true}, 'distance_m': 100, 'minutes': 5, 'wait_minutes': 4, 'departs_at': '06:05', 'path': []});
+    expect([leg.departsAt, leg.route!.scheduled], ['6:05 am', true]);
+    final r = PsvRouteInfo.fromJson({
+      ...route27(),
+      'timetable': [
+        {'days': 'Mon – Fri', 'times': ['06:00', '13:15']},
+        {'days': 'Sat', 'times': ['08:00']},
+      ],
+    });
+    expect(r.timetable.map((d) => '${d.days}: ${d.times.join(', ')}').toList(), ['Mon – Fri: 6:00 am, 1:15 pm', 'Sat: 8:00 am']);
+    expect(PsvRouteInfo.fromJson(route11()).timetable, isEmpty);
+  });
+
+  testWidgets('a bus on a timetable shows when it is due, and when the next one is if it has stopped for the day', (tester) async {
+    Map<String, dynamic> busPlan(bool running) {
+      final p = plan(running: running);
+      final ride = ((p['options'] as List).first['legs'] as List)[1] as Map<String, dynamic>;
+      ride['route'] = {...route27(), 'scheduled': true};
+      ride['departs_at'] = '06:05';
+      ride['wait_minutes'] = 4;
+      (p['options'] as List).removeLast();
+      return p;
+    }
+
+    final server = signedInServer()
+      ..on('POST /psv/plan', busPlan(true))
+      ..on('POST /fares/estimate', Reply(422, {'message': 'Outside the service area'}));
+    await pumpApp(tester, server, config: psvOn);
+    await openPsvAndChooseOistins(tester);
+    expect(find.text('Due at 6:05 am · in about 4 min'), findsOneWidget);
+    await unmount(tester);
+
+    final later = signedInServer()
+      ..on('POST /psv/plan', busPlan(false))
+      ..on('POST /fares/estimate', Reply(422, {'message': 'Outside the service area'}));
+    await pumpApp(tester, later, config: psvOn);
+    await openPsvAndChooseOistins(tester);
+    expect(find.text('Not running right now · next at 6:05 am'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('all routes, and one route on the map', (tester) async {
     final server = signedInServer()
       ..on('GET /psv/routes', {
@@ -236,6 +279,11 @@ void main() {
           {'name': 'Six Roads', 'lat': 13.12, 'lng': -59.48},
         ],
         'notes': 'Does not run on Sundays',
+        'scheduled': true,
+        'timetable': [
+          {'days': 'Mon – Fri', 'times': ['06:00', '13:15']},
+          {'days': 'Sat', 'times': ['08:00']},
+        ],
       });
     await pumpApp(tester, server, config: psvOn);
     await tapKey(tester, 'mode-psv');
@@ -247,6 +295,12 @@ void main() {
     expect(find.text('Transport Board bus 27'), findsOneWidget);
     expect(find.text('Stops only: 3 stops.'), findsOneWidget);
     expect(find.text('Does not run on Sundays'), findsOneWidget);
+    await tapKey(tester, 'psv-timetable');
+    expect(find.text('Transport Board bus 27 timetable'), findsOneWidget);
+    expect(find.text('Mon – Fri'), findsOneWidget);
+    expect(find.text('1:15 pm'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
     await unmount(tester);
   });
 }

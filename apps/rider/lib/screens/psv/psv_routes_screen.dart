@@ -91,6 +91,34 @@ class _PsvRouteScreenState extends State<PsvRouteScreen> {
     });
   }
 
+  void _showTimetable(BuildContext context, PsvRouteInfo r) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.9,
+        builder: (_, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Text('${r.operatorLabel} ${r.number} timetable', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 2),
+            Text('Departures from the first stop${r.direction == null ? '' : ' · ${r.direction}'}', style: const TextStyle(color: Colors.black54)),
+            for (final d in r.timetable) ...[
+              const SizedBox(height: 14),
+              Text(d.days, style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 14, runSpacing: 6, children: [for (final t in d.times) Text(t)]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = _route;
@@ -127,6 +155,17 @@ class _PsvRouteScreenState extends State<PsvRouteScreen> {
                 Text(r.hailAnywhere ? 'Flag it down anywhere along the route.' : 'Stops only: ${r.stops.isEmpty ? r.stopCount : r.stops.length} stops.',
                     style: const TextStyle(color: Colors.black54)),
                 if ((r.notes ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(r.notes!)),
+                if (r.timetable.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('psv-timetable'),
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                      onPressed: () => _showTimetable(context, r),
+                      icon: const Icon(Icons.schedule),
+                      label: const Text('Timetable'),
+                    ),
+                  ),
               ]),
             ),
           ),
