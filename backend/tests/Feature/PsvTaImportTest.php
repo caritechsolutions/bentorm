@@ -103,9 +103,50 @@ class PsvTaImportTest extends TestCase
         $this->assertSame(['number' => '10', 'name' => 'Indian Ground / Boscobelle', 'terminal' => 'River Route Taxi Terminal',
             'description' => 'A Terminal to B via C Road, D Hill, return via same route'], $page);
 
+        // The real pages run the "See All Routes" link and the footer on after the description.
+        $page = PsvTaImporter::parsePage('<title>Route 01 - Connelltown / Transport Authority</title><div>Description</div><div>Connell Town to Speightstown via Crab Hill, Speightstown return via same route ← See All Routes Home What\'s New © 2026 Transport Authority.</div>');
+        $this->assertSame('Connell Town to Speightstown via Crab Hill, Speightstown return via same route', $page['description']);
+
         // Labels with a colon on the same line as their text.
         $page = PsvTaImporter::parsePage('<title>Route 3C - Pegwell</title><p>Terminal: Oistins</p><p>Description: Oistins to Pegwell via Thornbury Hill</p><p>See All Routes</p>');
         $this->assertSame(['3C', 'Pegwell', 'Oistins', 'Oistins to Pegwell via Thornbury Hill'], array_values($page));
+    }
+
+    /** Wordings taken from the Transport Authority's pages. */
+    public function test_reads_the_ways_the_authority_writes_a_way_back(): void
+    {
+        $p = fn (string $t) => \App\Services\Psv\PsvRouteDrafter::parse($t);
+
+        // No comma before "return"; the route is written towards the terminal.
+        $r = $p('Connell Town to Speightstown via Crab Hill, Six Mens, Speightstown return via same route');
+        $this->assertSame(['Connell Town', 'Crab Hill', 'Six Mens', 'Speightstown'], $r['outbound']);
+        $this->assertSame(['Speightstown', 'Six Mens', 'Crab Hill', 'Connell Town'], $r['return']);
+        $this->assertSame(['out' => 'To Speightstown', 'back' => 'To Connell Town'], PsvTaImporter::directions('Connell Town to Speightstown via Crab Hill, Six Mens, Speightstown return via same route'));
+
+        // "And Return Via Same Route Until X": back the same way as far as the first place both ways share.
+        $r = $p('River Terminal To Martins Bay Via Constitution Road, Halls Road, Station Hill, Market Hill, Martins Bay And Return Via Same Route Until James A Tudor Roundabout, Roebuck Street, Constitution Road, Nursery Drive, River Terminal');
+        $this->assertSame(['Martins Bay', 'Market Hill', 'Station Hill', 'Halls Road', 'James A Tudor Roundabout', 'Roebuck Street', 'Constitution Road', 'Nursery Drive', 'River Terminal'], $r['return']);
+
+        // A misspelt "return", and joining words instead of commas.
+        $r = $p('Josey Hill to Speightstown via Rock Hall, St. Lucy Church, Bourbon, Speightstown, retuen same route to St. Lucy Church,Church Hill, Josey Hill');
+        $this->assertSame(['Speightstown', 'Bourbon', 'St. Lucy Church', 'Church Hill', 'Josey Hill'], $r['return']);
+        $r = $p('Oistins to College Savannah via Oistins, Pegwell turn left onto Church Hill turn right to Gall Hill, Fontabelle Road to traffic lights at Holbourn, Highway One (1), turn left to College Savannah #2.');
+        $this->assertSame(['Oistins', 'Pegwell', 'Church Hill', 'Gall Hill', 'Fontabelle Road', 'Highway One', 'College Savannah #2'], $r['outbound']);
+
+        // Only the first streets out of the terminal are given: the rest is the way out, reversed.
+        $r = $p('Ellerton To River Terminal Via Eastlyn, Walkers, Roebuck Street, Crumpton Street, River Terminal, Return Via Nursery Drive, Constitution Road');
+        $this->assertSame(['River Terminal', 'Nursery Drive', 'Constitution Road', 'Crumpton Street', 'Roebuck Street', 'Walkers', 'Eastlyn', 'Ellerton'], $r['return']);
+        // The way back stops at a place the way out passed: the rest is the way out, reversed, from there.
+        $r = $p('Newton To Probyn Street, Via Lodge Road, Wildey, Jemmotts Lane, Lower Bay Street, Probyn Street, Return Via Bay Street, Jemmotts Lane');
+        $this->assertSame(['Probyn Street', 'Bay Street', 'Jemmotts Lane', 'Wildey', 'Lodge Road', 'Newton'], $r['return']);
+
+        // An end that is two places; a second way of running the route; a loop.
+        $this->assertSame(['Speightstown', 'Ashton Hall', 'Indian Ground', 'Boscobelle'], $p('Speightstown to Indian Ground/Boscobelle via Ashton Hall, Indian Ground, Boscobelle return via same route')['outbound']);
+        $r = $p('River Terminal To Fordes Road, Via Bay Street, Dalkeith, Fordes Road, Return Same Route. Or Via Collymore Rock, Fordes Road Return Via Dalkeith');
+        $this->assertSame(['Fordes Road', 'Dalkeith', 'Bay Street', 'River Terminal'], $r['return']);
+        $loop = 'River Route Taxi Terminal to Bush Hall via Nursery Drive, Station Hill, Bush Hall Main, Bank Hall, Roebuck Street, River Route Taxi Terminal';
+        $this->assertTrue(\App\Services\Psv\PsvRouteDrafter::isLoop($p($loop)));
+        $this->assertSame(['out' => 'Loop'], PsvTaImporter::directions($loop));
     }
 
     public function test_a_check_run_saves_nothing(): void

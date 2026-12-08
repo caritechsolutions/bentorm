@@ -39,7 +39,7 @@ class PsvRouteDrafter
     /** Words that give a direction rather than name a place. */
     private const FILLER = ['and', 'then', 'turn', 'turning', 'turns', 'left', 'right', 'u', 'uturn', 'u-turn', 'onto', 'ont', 'on', 'into', 'in',
         'at', 'along', 'via', 'to', 'the', 'bear', 'keep', 'continue', 'continuing', 'proceed', 'proceeding', 'straight', 'up', 'down', 'through',
-        'past', 'by', 'travel', 'travelling', 'go', 'going', 'make', 'a', 'take', 'follow', 'following', 'back', 'return', 'returning'];
+        'past', 'by', 'travel', 'travelling', 'go', 'going', 'make', 'a', 'take', 'follow', 'following', 'back', 'return', 'returning', 'vai', 'around', 'aound', 'round', 'opposite', 'exit', 'urn'];
 
     public static function configured(): bool
     {
@@ -59,51 +59,156 @@ class PsvRouteDrafter
         if ($text === '') {
             return ['outbound' => [], 'return' => []];
         }
-        // "…, Newton, return via same route to …"  /  "… returning via …"
-        $parts = preg_split('/[,.;]?\s*\b(?:and\s+)?return(?:s|ing)?\b/iu', $text, 2);
+        // "… River Terminal. Or Via Nursery Drive, …": a second way of running the route. The first is used.
+        $text = preg_split('/[.;]\s*or\s+(?=via\b)/iu', $text, 2)[0];
+        // "…, Newton, return via same route to …"  /  "… And Return Same Route Until …"  /  "… retuen same route to …"
+        $parts = preg_split('/[,.;]?\s*\b(?:and\s+)?(?:return(?:s|ing)?|retuen|retrun)\b/iu', $text, 2);
         $out = self::places($parts[0]);
 
         $back = [];
-        if (isset($parts[1])) {
+        if (isset($parts[1]) && $out) {
             $rest = trim($parts[1], " .,;:-");
-            if (preg_match('/^(?:via|by|along|on|using)?\s*(?:the\s+)?same\s+route\b\s*(?:(?:back\s+)?to\s+(.*))?$/iu', $rest, $m)) {
-                $reversed = array_reverse($out);
-                $tail = isset($m[1]) ? self::tokens($m[1]) : [];
-                if ($tail) {
-                    // Back the same way as far as the first place named, then as written.
-                    $at = self::find($reversed, $tail[0]);
-                    $back = array_merge($at === null ? $reversed : array_slice($reversed, 0, $at), $tail);
-                } else {
+            $reversed = array_reverse($out);
+            if (preg_match('/^(?:via|vai|by|along|on|using)?\s*(?:the\s+)?(?:same|smae)\b(?:\s+route\b)?[\s,]*(?:back\s+)?(via|vai)?\b\s*(.*)$/iu', $rest, $m)) {
+                $tail = self::tokens($m[2]);
+                [$t, $at] = self::firstShared($tail, $reversed);
+                if (! $tail) {
                     $back = $reversed;
+                } elseif ($m[1] !== '' || $t === null) {
+                    $back = array_merge([$reversed[0]], $tail);                 // "same route via A, B, …": a different way from the far end
+                } else {
+                    // "same route to/until X, then …": back the same way as far as the first place named that the
+                    // way out also passed, then as written.
+                    $back = array_merge(array_slice($reversed, 0, $at), $tail);
                 }
             } else {
                 $back = self::tokens($rest);
-                if ($out && $back && self::key(end($out)) !== self::key($back[0])) {
-                    array_unshift($back, end($out)); // the way back starts where the way out ended
+                if ($back && ! self::sameEnd($reversed[0], $back[0])) {
+                    array_unshift($back, $reversed[0]); // the way back starts where the way out ended
                 }
             }
-            // …and ends where the way out began, unless the text already says so.
-            if ($out && $back && isset($m) && self::find($back, $out[0]) === null && ! self::mentions($rest, $out[0])) {
-                $back[] = $out[0];
+            // The way back ends where the way out began. When the text stops at a place the way out passed
+            // ("return via Bay Street, Jemmotts Lane"), the rest is the way out, reversed, from that place; when it
+            // only gives the first streets after the terminal, the rest is the whole way out, reversed.
+            if ($back && ! self::sameEnd(end($back), $out[0])) {
+                // The last place on the way back that the way out also passed.
+                $at = null;
+                for ($i = count($back) - 1; $i >= 1 && $at === null; $i--) {
+                    $at = self::find($reversed, $back[$i]);
+                }
+                if ($at !== null && $at > 0) {
+                    $back = array_merge($back, array_slice($reversed, $at + 1));
+                } elseif (count($back) <= 4) {
+                    $back = array_merge($back, array_slice($reversed, 1));
+                } else {
+                    $back[] = $out[0];
+                }
             }
+            $back = self::dedupe($back);
         }
 
         return ['outbound' => $out, 'return' => array_values($back)];
+    }
+
+    /** Is this a round trip written as one list (starts and ends at the same place, no way back given)? */
+    public static function isLoop(array $parsed): bool
+    {
+        $o = $parsed['outbound'];
+
+        return count($o) >= 3 && ! $parsed['return'] && self::sameEnd($o[0], end($o));
+    }
+
+    /** The first of $names that is also in $list: [its index in $names, its index in $list], or [null, null]. */
+    private static function firstShared(array $names, array $list): array
+    {
+        foreach ($names as $i => $n) {
+            if (($at = self::find($list, $n)) !== null) {
+                return [$i, $at];
+            }
+        }
+
+        return [null, null];
+    }
+
+    private static function dedupe(array $names): array
+    {
+        $out = [];
+        foreach ($names as $n) {
+            if (! $out || ! self::same(end($out), $n)) {
+                $out[] = $n;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Two names for the same end of a route: the same place, two terminals, or "Cheapside" and "Cheapside Terminal". */
+    private static function sameEnd(string $a, string $b): bool
+    {
+        [$ka, $kb] = [self::key($a), self::key($b)];
+
+        return self::same($a, $b) || self::bothTerminals($a, $b) || ($ka !== '' && $kb !== '' && (str_starts_with($ka, $kb.' ') || str_starts_with($kb, $ka.' ')));
+    }
+
+    /**
+     * The two ends as the text names them: "River Terminal to Pegwell Boggs via …" → ["River Terminal", "Pegwell Boggs"].
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public static function ends(string $description): array
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $description), " .,;:-\t\n");
+        if (preg_match('/^(.{2,80}?)\s+to\s+([^,]{2,80}?)(?:\s*,?\s+via\s+|\s*,\s*)/iu', $text, $m)) {
+            return [trim($m[1], " .,;:-") ?: null, trim($m[2], " .,;:-") ?: null];
+        }
+
+        return [null, null];
+    }
+
+    /** "River Terminal" and "River Route Taxi Terminal", "Cheapside Terminal" and "Cheapside Stand": the same end. */
+    private static function bothTerminals(string $a, string $b): bool
+    {
+        $t = '/\b(terminal|termnal|stand|depot)\b/iu';
+        $first = fn (string $x) => mb_strtolower(preg_split('/\s+/u', trim($x))[0] ?? '');
+
+        return preg_match($t, $a) && preg_match($t, $b) && levenshtein($first($a), $first($b)) <= 2;
     }
 
     /** "A to B via c, d, e" → [A, c, d, e, B]; otherwise just the list. */
     private static function places(string $text): array
     {
         $text = trim($text, " .,;:-");
-        if (preg_match('/^(.{2,80}?)\s+to\s+(.{2,80}?)\s+via\s+(.+)$/iu', $text, $m)) {
+        // "A to B via c, d"  /  "A To B, Via c, d"  /  "A To B, c, d"
+        if (preg_match('/^(.{2,80}?)\s+to\s+([^,]{2,80}?)(?:\s*,?\s+via\s+|\s*,\s*)(.+)$/iu', $text, $m)) {
             $list = self::tokens($m[3]);
-            $from = self::clean($m[1]);
-            $to = self::clean($m[2]);
-            if ($from !== '' && (! $list || self::key($list[0]) !== self::key($from))) {
-                array_unshift($list, $from);
+            // An end such as "Newton/Kingsland" or "Eden Lodge & Bibby's Lane" is two places: it is only added when
+            // the list doesn't already pass one of them.
+            $parts = function (string $name): array {
+                $name = self::clean($name);
+                if ($name === '' || preg_match('/mile\s*(&|and)\s*a\s*quart/iu', $name)) {
+                    return $name === '' ? [] : [$name];
+                }
+
+                return array_values(array_filter(array_map(fn ($x) => self::clean($x), preg_split('#\s*(?:/|\\\\|&|\band\b)\s*#iu', $name))));
+            };
+            $listed = function (array $names, ?int $firstFew = null) use (&$list): bool {
+                foreach ($names as $n) {
+                    foreach ($firstFew ? array_slice($list, 0, $firstFew) : $list as $l) {
+                        if (self::same($l, $n) || self::bothTerminals($l, $n) || (! $firstFew && str_starts_with(self::key($l), self::key($n).' '))) {
+                            return true;
+                        }
+                    }
+                }
+
+                return false;
+            };
+            $from = $parts($m[1]);
+            if ($from && ! $listed($from, 3)) {
+                array_unshift($list, $from[0]);
             }
-            if ($to !== '' && self::key(end($list) ?: '') !== self::key($to)) {
-                $list[] = $to;
+            $to = $parts($m[2]);
+            if ($to && ! $listed($to)) {
+                $list[] = $to[0];
             }
 
             return $list;
@@ -115,9 +220,12 @@ class PsvRouteDrafter
     private static function tokens(string $text): array
     {
         $out = [];
-        foreach (preg_split('/\s*(?:,|;|\bthen\b|\s-\s|→)\s*/iu', $text) as $t) {
+        // Commas, and the words that join two places: "Pegwell turn left onto Church Hill turn right to Gall Hill".
+        $split = '/\s*(?:,|;|→|\s-\s|\bthen\b|\b(?:left|right|u)[\s-]*turn\b|\bt?turn(?:s|ing)?\s+(?:left|right|around|aound)\b|\bt?turn\b'
+            .'|\b(?:onto|ont|into|unto|until|along|via|vai|proceed(?:ing)?)\b|\bon\s+to\b|\s+to\s+)\s*/iu';
+        foreach (preg_split($split, $text) as $t) {
             $t = self::clean($t);
-            if ($t !== '' && (! $out || self::key(end($out)) !== self::key($t))) {
+            if ($t !== '' && (! $out || ! self::same(end($out), $t))) {
                 $out[] = $t;
             }
         }
@@ -134,7 +242,10 @@ class PsvRouteDrafter
         }
         $name = implode(' ', $words);
 
-        return mb_strlen($name) < 3 || preg_match('/^same\s+route$/iu', $name) ? '' : $name;
+        $name = trim(preg_replace('/\s*\([^)]*\)?/u', '', $name), " .,;:-()"); // "Highway One (1)", "Risotto Avenue (Rices)"
+
+        // Not places: "the traffic lights", "junction with highway", "same route".
+        return mb_strlen($name) < 3 || preg_match('/^(same\s+route|(the\s+)?traffic\s+lights?\b.*|(the\s+)?junction\b.*|exit\b.*)$/iu', $name) ? '' : $name;
     }
 
     /** Names compared loosely: case, punctuation and a trailing "Road"/"Rd"/"Street" don't matter. */
@@ -148,12 +259,20 @@ class PsvRouteDrafter
     private static function find(array $list, string $name): ?int
     {
         foreach ($list as $i => $n) {
-            if (self::key($n) === self::key($name)) {
+            if (self::same($n, $name)) {
                 return $i;
             }
         }
 
         return null;
+    }
+
+    /** The same place, allowing for a slip of spelling in a long name ("Constitutuion Road"). */
+    public static function same(string $a, string $b): bool
+    {
+        [$a, $b] = [self::key($a), self::key($b)];
+
+        return $a === $b || (min(strlen($a), strlen($b)) >= 12 && levenshtein($a, $b) <= 2);
     }
 
     private static function mentions(string $text, string $name): bool

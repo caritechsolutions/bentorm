@@ -111,8 +111,9 @@ class PsvImportTa extends Command
             }
             $totals['read']++;
             $parsed = PsvRouteDrafter::parse($r['description']);
-            $this->line(sprintf('%s %s | number %s | terminal: %s | places: %d out, %d back', $tag, $r['name'] ?? '?', $r['number'] ?? '?',
-                $r['terminal'] ?? '?', count($parsed['outbound']), count($parsed['return'])));
+            $ways = PsvTaImporter::directions($r['description']);
+            $this->line(sprintf('%s %s | number %s | %s (%d places)%s', $tag, $r['name'] ?? '?', $r['number'] ?? '?', $ways['out'], count($parsed['outbound']),
+                isset($ways['back']) ? sprintf(' | %s (%d places%s)', $ways['back'], count($parsed['return']), $parsed['return'] ? '' : ': none given') : ''));
             if (! $save) {
                 $this->line('    '.$r['description']);
 
@@ -134,7 +135,7 @@ class PsvImportTa extends Command
         $this->line('');
         $this->info("Read {$totals['read']} routes; {$totals['unreadable']} could not be read.");
         if ($save) {
-            $this->info("Created {$totals['created']} draft routes (two per route: out and back).");
+            $this->info("Created {$totals['created']} draft routes (the way out and the way back of each).");
         } else {
             $this->info('Nothing was saved (this was a check only).');
         }

@@ -103,7 +103,8 @@ class PsvTaImporter
                 }
                 $parts[] = $lines[$j];
             }
-            $value = trim(preg_replace('/\s+/u', ' ', implode(' ', $parts)), " \t.,;:-");
+            $value = preg_replace('/\s*(?:←\s*)?See All Routes\b.*$/isu', '', implode(' ', $parts)); // the link after the details, and the page footer
+            $value = trim(preg_replace('/\s+/u', ' ', $value), " \t.,;:-");
             if ($value !== '') {
                 return $value;
             }
@@ -147,18 +148,19 @@ class PsvTaImporter
     }
 
     /**
-     * Creates the two draft routes for one Transport Authority route (or finds them, when imported before). Routes
-     * that already exist are left exactly as they are.
+     * Creates the draft routes for one Transport Authority route (or finds them, when imported before): the way out
+     * and the way back, or a single route when it is written as a loop. Routes that already exist are left exactly
+     * as they are.
      *
      * @param  array{operator: string, code: string, number: ?string, name: ?string, terminal: ?string, description: ?string}  $r
-     * @return array{out: PsvRoute, back: PsvRoute, created: int}
+     * @return array{out: PsvRoute, back: ?PsvRoute, created: int}
      */
     public function save(array $r, float $fare = 0, ?int $areaId = null): array
     {
         $created = 0;
-        $made = [];
+        $made = ['out' => null, 'back' => null];
         $name = $r['name'] ?: 'Route '.$r['code'];
-        foreach (['out' => 'To '.$name, 'back' => $r['terminal'] ? 'To '.$r['terminal'] : 'Return'] as $way => $direction) {
+        foreach (self::directions((string) $r['description']) as $way => $direction) {
             $ref = self::ref($r['operator'], $r['code'], $way);
             $route = PsvRoute::query()->where('source_ref', $ref)->first();
             if (! $route) {
@@ -176,18 +178,37 @@ class PsvTaImporter
     }
 
     /**
-     * Drafts the line of both directions from the description. A route that is published, or already has a line, is
+     * Which way each route travels, from the text: "Connell Town to Speightstown via …" is "To Speightstown" on the
+     * way out and "To Connell Town" on the way back. A loop is one route.
+     *
+     * @return array{out: string, back?: string}
+     */
+    public static function directions(string $description): array
+    {
+        $parsed = PsvRouteDrafter::parse($description);
+        if (PsvRouteDrafter::isLoop($parsed)) {
+            return ['out' => 'Loop'];
+        }
+        [$from, $to] = PsvRouteDrafter::ends($description);
+        $from ??= $parsed['outbound'][0] ?? null;
+        $to ??= $parsed['outbound'] ? end($parsed['outbound']) : null;
+
+        return ['out' => $to ? 'To '.$to : 'Outbound', 'back' => $from ? 'To '.$from : 'Return'];
+    }
+
+    /**
+     * Drafts the line of each direction from the description. A route that is published, or already has a line, is
      * not touched unless $redraw (and a published one never is).
      *
      * @return array{drawn: int, skipped: int, problems: list<string>}
      */
-    public function draw(PsvRoute $out, PsvRoute $back, bool $redraw = false): array
+    public function draw(PsvRoute $out, ?PsvRoute $back, bool $redraw = false): array
     {
         $result = ['drawn' => 0, 'skipped' => 0, 'problems' => []];
         $parsed = PsvRouteDrafter::parse((string) $out->source_description);
         $outPath = $out->path ?? [];
 
-        foreach (['outbound' => $out, 'return' => $back] as $way => $route) {
+        foreach (array_filter(['outbound' => $out, 'return' => $back]) as $way => $route) {
             if ($route->isPublished() || (count($route->path ?? []) >= 2 && ! $redraw)) {
                 $result['skipped']++;
 
