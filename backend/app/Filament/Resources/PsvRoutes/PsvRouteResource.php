@@ -11,7 +11,9 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use App\Services\Psv\PsvRouteDrafter;
 use Filament\Forms\Components\ColorPicker;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -71,6 +73,11 @@ class PsvRouteResource extends Resource
             Section::make('Line and stops')->columnSpanFull()->schema([
                 ViewField::make('map')->hiddenLabel()->view('filament.forms.psv-route-map'),
             ]),
+            Section::make('Route as written')->columnSpanFull()->collapsible()
+                ->description('The official description, e.g. from the Transport Authority: "A to B via road, road, …, return via …". Not shown to riders. "Draw line from the description" (top of this page, after saving) drafts the line from it.')
+                ->schema([
+                    Textarea::make('source_description')->hiddenLabel()->rows(4)->maxLength(4000),
+                ]),
             Section::make('Notes')->columnSpanFull()->collapsed()->schema([
                 ColorPicker::make('color')->label('Colour on the map')->helperText('Leave empty for the usual colour of this type of vehicle.'),
                 Textarea::make('notes')->rows(3)->maxLength(2000)->helperText('Shown to riders on the route page, e.g. "Does not run on Sundays".'),
@@ -121,6 +128,53 @@ class PsvRouteResource extends Resource
                 ->action(function (PsvRoute $record): void {
                     $record->update(['status' => 'draft']);
                     Notification::make()->title($record->label().' is a draft again')->success()->send();
+                }),
+            Action::make('draftLine')->label('Draw line from the description')->icon(Heroicon::OutlinedMapPin)->color('gray')
+                ->visible(fn () => PsvRouteDrafter::configured())
+                ->schema([
+                    Textarea::make('description')->label('Route as written')->rows(6)->required()->maxLength(4000)
+                        ->default(fn (PsvRoute $record) => $record->source_description)
+                        ->helperText('Places in the order the vehicle passes them, separated by commas. "A to B via …" and "return via same route to …" are understood.'),
+                    Radio::make('direction')->label('Which way does this route travel?')->required()->default('outbound')
+                        ->options(['outbound' => 'The way out (the first part of the description)', 'return' => 'The way back (after "return via …")']),
+                ])
+                ->modalDescription('Looks up each place on Google Maps and drafts the line along the roads between them. It replaces the line this route has now. Check the result on the map: a name can match the wrong place, and the road chosen is not always the one the vehicle takes.')
+                ->modalSubmitActionLabel('Draw the line')
+                ->action(function (PsvRoute $record, array $data) {
+                    $names = PsvRouteDrafter::parse($data['description'])[$data['direction']] ?? [];
+                    if (count($names) < 2) {
+                        Notification::make()->title('Could not read the description')
+                            ->body($data['direction'] === 'return' ? 'No way back was found in the text. Add "return via …", or choose the way out.' : 'List at least two places, separated by commas.')
+                            ->danger()->send();
+
+                        return null;
+                    }
+                    try {
+                        $draft = app(PsvRouteDrafter::class)->draft($names);
+                    } catch (\Throwable $e) {
+                        report($e);
+                        Notification::make()->title('Google Maps could not be reached')->body('Nothing was changed. Please try again.')->danger()->send();
+
+                        return null;
+                    }
+                    $missing = array_column(array_filter($draft['places'], fn ($p) => ! $p['found']), 'name');
+                    if ($draft['error'] || count($draft['path']) < 2) {
+                        Notification::make()->title('No line could be drawn')
+                            ->body(($draft['error'] ?? 'No route was found.').($missing ? ' Not found: '.implode(', ', $missing).'.' : ''))->danger()->persistent()->send();
+
+                        return null;
+                    }
+                    // An unchecked line must not reach riders: a published route goes back to draft until it is reviewed.
+                    $wasPublished = $record->isPublished();
+                    $record->update(['path' => $draft['path'], 'source_description' => $data['description'], 'status' => 'draft']);
+                    $found = count($draft['places']) - count($missing);
+                    Notification::make()->title('Line drafted — please check it on the map')
+                        ->body("Followed {$found} of ".count($draft['places']).' places, '.number_format($record->fresh()->length_m / 1000, 1).' km.'
+                            .($missing ? ' Not found, so not used: '.implode(', ', $missing).'.' : '')
+                            .($wasPublished ? ' The route is a draft again until you publish it.' : ''))
+                        ->success()->persistent()->send();
+
+                    return redirect(self::getUrl('edit', ['record' => $record]));
                 }),
             Action::make('returnRoute')->label('Make the return route')->icon(Heroicon::OutlinedArrowsRightLeft)->color('gray')
                 ->schema([
