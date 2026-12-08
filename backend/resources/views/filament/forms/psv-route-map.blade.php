@@ -7,19 +7,22 @@
         class="rounded-xl overflow-hidden border border-gray-200 dark:border-white/10"
     >
         <div x-ref="map" style="height: 560px; width: 100%; position: relative; z-index: 0; isolation: isolate;"></div>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 text-xs text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-white/5">
-            <span><strong x-text="km"></strong> km · <strong x-text="stopCount"></strong> stops · travel direction <span style="color:#16a34a">●</span> start → <span style="color:#dc2626">●</span> end</span>
-            <button type="button" x-on:click="continueLine()" x-show="hasLine && !continuing" class="underline font-medium">Continue the line</button>
-            <span x-show="continuing" class="font-medium" style="color:#2563eb">Continuing from the end — click to add points, click the last point again to finish.</span>
-            <button type="button" x-on:click="reverse()" class="underline">Reverse direction</button>
-            <button type="button" x-on:click="tidy()" class="underline">Tidy the line (fewer points)</button>
-            <button type="button" x-on:click="fit()" class="underline">Show whole route</button>
-            <span x-show="ready === false" class="font-medium text-warning-600">Map library didn't load — check your connection.</span>
+        {{-- Styled inline: the admin theme's stylesheet doesn't include utility classes added here. --}}
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid rgba(128,128,128,.25);font-size:13px;">
+            <button type="button" x-on:click="continueLine()" x-show="hasLine && !continuing"
+                style="background:#2563eb;color:#fff;border:1px solid #2563eb;border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer;">＋ Continue the line</button>
+            <span x-show="continuing" style="background:#dbeafe;color:#1e3a8a;border-radius:8px;padding:7px 12px;font-weight:600;">Continuing from the end — click to add points, click the last point again to finish.</span>
+            <button type="button" x-on:click="reverse()" x-show="hasLine" style="background:transparent;border:1px solid rgba(128,128,128,.5);border-radius:8px;padding:7px 12px;cursor:pointer;">⇄ Reverse direction</button>
+            <button type="button" x-on:click="tidy()" x-show="hasLine" style="background:transparent;border:1px solid rgba(128,128,128,.5);border-radius:8px;padding:7px 12px;cursor:pointer;">Tidy the line (fewer points)</button>
+            <button type="button" x-on:click="fit()" style="background:transparent;border:1px solid rgba(128,128,128,.5);border-radius:8px;padding:7px 12px;cursor:pointer;">Show whole route</button>
+            <span style="margin-left:auto;opacity:.8;"><strong x-text="km"></strong> km · <strong x-text="stopCount"></strong> stops · <span style="color:#16a34a">●</span> start → <span style="color:#dc2626">●</span> end</span>
+            <span x-show="ready === false" style="color:#b45309;font-weight:600;">Map library didn't load — check your connection.</span>
         </div>
-        <div class="px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+        <div style="padding:0 12px 10px;font-size:12px;line-height:1.5;opacity:.75;">
             <strong>While drawing: drag to move the map, scroll to zoom, click to add a point, click the last point again to finish.</strong>
-            Line tool: draw the route in the direction vehicles travel (a new line replaces the old one). "Continue the line" adds to the end of the line you have. Edit tool: drag points to follow the road.
-            Marker tool: add a stop, then click it to name it. Eraser: remove a stop. A grey line, when shown, is the drive as it was recorded.
+            The line tool on the map starts a new line, which replaces the old one; "Continue the line" adds to the end of the line you have.
+            Edit tool: drag points to follow the road. Marker tool: add a stop, then click it to name it. Eraser: remove a stop.
+            A grey line, when shown, is the drive as it was recorded.
         </div>
     </div>
 </x-dynamic-component>
