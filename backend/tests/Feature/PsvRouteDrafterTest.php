@@ -52,6 +52,30 @@ class PsvRouteDrafterTest extends TestCase
         $this->assertSame(['outbound' => [], 'return' => []], PsvRouteDrafter::parse('  '));
     }
 
+    public function test_hooks_and_trips_round_a_block_are_taken_out_of_a_drafted_line(): void
+    {
+        // Along a main road, up a side road 110 m and back to the same spot, then on.
+        $hook = [[13.1000, -59.6200], [13.1000, -59.6100], [13.1010, -59.6100], [13.1000, -59.6100], [13.1000, -59.6000]];
+        $this->assertSame([[13.1, -59.62], [13.1, -59.61], [13.1, -59.6]], \App\Support\PsvGeometry::removeSpurs($hook));
+
+        // Off the main road, round a block (about 550 m) and back onto it 110 m further along.
+        $block = [[13.1000, -59.6200], [13.1000, -59.6100], [13.0985, -59.6100], [13.0985, -59.6090], [13.1000, -59.6090], [13.1000, -59.6000]];
+        $this->assertSame([[13.1, -59.62], [13.1, -59.61], [13.1, -59.609], [13.1, -59.6]], \App\Support\PsvGeometry::cutDetours($block));
+
+        // A real out-and-back into a village (1.1 km each way) is part of the route: left alone.
+        $branch = [[13.1000, -59.6200], [13.1000, -59.6100], [13.1100, -59.6100], [13.1000, -59.6100], [13.1000, -59.6000]];
+        $this->assertSame($branch, \App\Support\PsvGeometry::cutDetours(\App\Support\PsvGeometry::removeSpurs($branch)));
+    }
+
+    public function test_tells_the_road_asked_for_from_a_side_road_with_a_similar_name(): void
+    {
+        $this->assertTrue(PsvRouteDrafter::sameName('Lower Collymore Rock', 'Lower Collymore Rock Rd, Bridgetown, Saint Michael Barbados'));
+        $this->assertTrue(PsvRouteDrafter::sameName('SIlver Hill', 'Silver Hill, Oistins, Christ Church Barbados'));
+        $this->assertTrue(PsvRouteDrafter::sameName('Constitutuion Road', 'Constitution Rd, Bridgetown'));
+        $this->assertFalse(PsvRouteDrafter::sameName('Sargeant Village', "Sargeant's Village Tenantry Rd, Sargeants, Bridgetown"));
+        $this->assertFalse(PsvRouteDrafter::sameName('Mencea Cox rounderbout', 'John Beckles Dr, Bridgetown'));
+    }
+
     // ---------------------------------------------------------------- with Google faked
 
     /** Google's encoded polyline for [[lat, lng], …]. */

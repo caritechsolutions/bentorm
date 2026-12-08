@@ -30,6 +30,9 @@ class PsvRouteDrafter
     /** Google Routes allows 25 points between the two ends. */
     private const MAX_VIA = 25;
 
+    /** How many times the route is asked for again, each time insisting on one more place. */
+    private const MAX_ROUNDS = 14;
+
     /** A place whose nearest neighbours in the list are this far away is taken to be a wrong match. */
     private const OUTLIER_M = 7000;
 
@@ -170,7 +173,7 @@ class PsvRouteDrafter
         foreach ($names as $name) {
             $hit = $this->locate($name, $country, $countryCode);
             $places[] = ['name' => $name, 'found' => $hit !== null, 'forced' => false, 'lat' => $hit['lat'] ?? null, 'lng' => $hit['lng'] ?? null,
-                'matched' => $hit['matched'] ?? null, 'box' => $hit['box'] ?? null];
+                'matched' => $hit['matched'] ?? null, 'box' => $hit['box'] ?? null, 'kind' => $hit['kind'] ?? 'area'];
         }
         $places = $this->dropOutliers($places);
 
@@ -182,32 +185,46 @@ class PsvRouteDrafter
         $last = end($found);
         $middle = array_slice($found, 1, -1);
 
-        // The plain drive from one end to the other, then insist on the places it missed.
+        // Start with the plain drive from one end to the other. Then, one at a time, insist on a place the line
+        // still misses and ask again: each one pulls the line onto the right roads, so most of the others are then
+        // passed without being forced (forcing a place makes the line go to one exact point, which can leave a hook).
+        // Named roads go first: their point is on the road itself. Areas (villages, districts) come last.
         $path = $this->route($first, $last, []);
         if ($path === null) {
             return ['path' => [], 'places' => $this->strip($places), 'error' => 'Google could not give a driving route between the two ends.'];
         }
-        $missed = array_values(array_filter($middle, fn ($p) => ! $this->passes($path, $p)));
-        // A loop (ends close together) needs its middle places whatever the direct drive does.
-        if (G::dist($first['lat'], $first['lng'], $last['lat'], $last['lng']) < 400) {
-            $missed = $middle;
+        $loop = G::dist($first['lat'], $first['lng'], $last['lat'], $last['lng']) < 400; // ends together: nothing to go on but the places between
+        $via = $loop ? array_keys($middle) : [];
+        if ($loop && $via) {
+            $path = $this->route($first, $last, $this->thin(array_map(fn ($k) => $middle[$k], $via))) ?? $path;
         }
-        if ($missed) {
-            $forced = $this->route($first, $last, $this->thin($missed));
-            if ($forced !== null) {
-                $path = $forced;
-                $forcedNames = array_column($missed, 'name');
-                $places = array_map(fn (array $p) => array_merge($p, ['forced' => $p['found'] && in_array($p['name'], $forcedNames, true)]), $places);
+        for ($round = 0; $round < self::MAX_ROUNDS && count($via) < self::MAX_VIA; $round++) {
+            $missed = array_values(array_filter(array_keys($middle), fn ($k) => ! in_array($k, $via, true) && ! $this->passes($path, $middle[$k])));
+            if (! $missed) {
+                break;
             }
+            $roads = array_values(array_filter($missed, fn ($k) => $middle[$k]['kind'] === 'road'));
+            $via[] = $roads[0] ?? $missed[0];
+            sort($via); // keep travel order
+            $next = $this->route($first, $last, array_map(fn ($k) => $middle[$k], $via));
+            if ($next === null) {
+                break;
+            }
+            $path = $next;
         }
+        $forcedNames = array_map(fn ($k) => $middle[$k]['name'], $via);
+        $places = array_map(fn (array $p) => array_merge($p, ['forced' => $p['found'] && in_array($p['name'], $forcedNames, true)]), $places);
 
-        return ['path' => G::simplify(G::clean($path), 4.0), 'places' => $this->strip($places), 'error' => null];
+        // Tidy what forcing leaves behind: out-and-back hooks, and trips round a block.
+        $path = G::cutDetours(G::removeSpurs(G::clean($path)));
+
+        return ['path' => G::simplify($path, 4.0), 'places' => $this->strip($places), 'error' => null];
     }
 
     /** @return array{lat: float, lng: float, matched: string, box: array{0: float, 1: float, 2: float, 3: float}}|null */
     private function locate(string $name, string $country, string $countryCode): ?array
     {
-        $cacheKey = 'psv:geocode:'.md5(mb_strtolower($name).'|'.$countryCode);
+        $cacheKey = 'psv:geocode:v2:'.md5(mb_strtolower($name).'|'.$countryCode);
         $hit = Cache::get($cacheKey);
         if ($hit === null) {
             $res = Http::timeout(8)->get(self::GEOCODE_URL, [
@@ -225,6 +242,9 @@ class PsvRouteDrafter
                 $hit = [
                     'lat' => $lat, 'lng' => $lng,
                     'matched' => (string) ($r['formatted_address'] ?? $name),
+                    // A road only when Google says so AND it is the road asked for ("Sargeant Village" matching
+                    // "Sargeant's Village Tenantry Rd" is a side road of the area, not the route's road).
+                    'kind' => in_array('route', $r['types'] ?? [], true) && self::sameName($name, (string) ($r['formatted_address'] ?? '')) ? 'road' : 'area',
                     'box' => $b ? [(float) $b['southwest']['lat'], (float) $b['northeast']['lat'], (float) $b['southwest']['lng'], (float) $b['northeast']['lng']] : [$lat, $lat, $lng, $lng],
                 ];
             }
@@ -260,11 +280,11 @@ class PsvRouteDrafter
         return $places;
     }
 
-    /** Does the path go through the place's area (its box, widened by about 120 m)? */
+    /** Does the path go through the place's area (its box, widened by about 150 m) or within 200 m of its point? */
     private function passes(array $path, array $place): bool
     {
         [$s, $n, $w, $e] = $place['box'];
-        $padLat = 120 / 111320;
+        $padLat = 150 / 111320;
         $padLng = $padLat / max(0.2, cos(deg2rad($place['lat'])));
         $cum = G::cumulative($path);
         foreach (G::sample($path, $cum, 40.0) as [, $lat, $lng]) {
@@ -273,7 +293,38 @@ class PsvRouteDrafter
             }
         }
 
-        return false;
+        return G::project($path, $cum, $place['lat'], $place['lng'])['distance'] <= 200;
+    }
+
+    /** Is the place Google matched the one that was asked for, give or take spelling and "Rd"/"Road"? */
+    public static function sameName(string $asked, string $matchedAddress): bool
+    {
+        $words = function (string $t): array {
+            $t = mb_strtolower(preg_replace('/[^\p{L}\p{N} ]+/u', '', $t));
+            $skip = ['road', 'rd', 'street', 'st', 'drive', 'dr', 'avenue', 'ave', 'highway', 'hwy', 'main', 'the', 'lane', 'ln'];
+
+            return array_values(array_diff(preg_split('/\s+/', trim($t), -1, PREG_SPLIT_NO_EMPTY), $skip));
+        };
+        $a = $words($asked);
+        $m = $words(explode(',', $matchedAddress)[0]);
+        if (! $a || ! $m) {
+            return false;
+        }
+        // Every word of the match must be (close to) a word that was asked for: extra words mean a different road.
+        foreach ($m as $w) {
+            $ok = false;
+            foreach ($a as $x) {
+                if (levenshtein($w, $x) <= max(1, intdiv(strlen($x), 5))) {
+                    $ok = true;
+                    break;
+                }
+            }
+            if (! $ok) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function thin(array $via): array

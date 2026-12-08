@@ -224,6 +224,74 @@ final class PsvGeometry
     }
 
     /**
+     * Removes short out-and-back hooks: places where the line leaves a point and comes back to it within $maxLoop
+     * metres of travel (a drafted route turning into a side road to touch a named place, then returning).
+     *
+     * @return list<array{0: float, 1: float}>
+     */
+    public static function removeSpurs(array $path, float $maxLoop = 600.0, float $tolerance = 15.0): array
+    {
+        $changed = true;
+        while ($changed && count($path) > 3) {
+            $changed = false;
+            $cum = self::cumulative($path);
+            $n = count($path);
+            for ($i = 0; $i < $n - 2 && ! $changed; $i++) {
+                // The furthest later point (within the travel limit) that is back where point $i was.
+                for ($j = $n - 1; $j > $i + 1; $j--) {
+                    $loop = $cum[$j] - $cum[$i];
+                    if ($loop > $maxLoop) {
+                        continue;
+                    }
+                    if ($loop < 2 * $tolerance) {
+                        break;
+                    }
+                    if (self::dist($path[$i][0], $path[$i][1], $path[$j][0], $path[$j][1]) <= $tolerance) {
+                        array_splice($path, $i + 1, $j - $i);
+                        $changed = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $path;
+    }
+
+    /**
+     * Straightens tight detours: where the line comes back to within $near metres of an earlier point after
+     * travelling at least $ratio times that far (and no more than $maxLoop metres), the detour is replaced by the
+     * short hop between the two points. Catches a drafted route going round a block to touch a named place.
+     *
+     * @return list<array{0: float, 1: float}>
+     */
+    public static function cutDetours(array $path, float $near = 120.0, float $ratio = 4.0, float $maxLoop = 900.0): array
+    {
+        $changed = true;
+        while ($changed && count($path) > 3) {
+            $changed = false;
+            $cum = self::cumulative($path);
+            $n = count($path);
+            for ($i = 0; $i < $n - 2 && ! $changed; $i++) {
+                for ($j = $n - 1; $j > $i + 1; $j--) {
+                    $loop = $cum[$j] - $cum[$i];
+                    if ($loop > $maxLoop) {
+                        continue;
+                    }
+                    $gap = self::dist($path[$i][0], $path[$i][1], $path[$j][0], $path[$j][1]);
+                    if ($gap <= $near && $loop >= max(60.0, $ratio * $gap)) {
+                        array_splice($path, $i + 1, $j - $i - 1);
+                        $changed = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $path;
+    }
+
+    /**
      * Turns raw GPS fixes [[lat, lng, time, accuracy], …] into a clean path: drops poor fixes, jitter while standing
      * still and impossible jumps, then simplifies.
      *
