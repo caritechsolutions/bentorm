@@ -123,7 +123,7 @@ class PsvRouteDrafterTest extends TestCase
             'routes.googleapis.com/*' => fn (Request $req) => Http::response(['routes' => [[
                 'distanceMeters' => 6500,
                 'polyline' => ['encodedPolyline' => $this->encode(isset($req->data()['intermediates'])
-                    ? [[13.10, -59.62], [13.11, -59.59], [13.10, -59.56]]     // made to pass Side Village
+                    ? [[13.10, -59.62], [13.10, -59.60], [13.11, -59.59], [13.10, -59.56]] // along the main road, then made to pass Side Village
                     : [[13.10, -59.62], [13.10, -59.60], [13.10, -59.56]])],  // the plain drive along the main road
             ]]]),
         ]);
@@ -135,7 +135,7 @@ class PsvRouteDrafterTest extends TestCase
         $draft = app(PsvRouteDrafter::class)->draft(PsvRouteDrafter::parse(self::TEXT)['outbound']);
 
         $this->assertNull($draft['error']);
-        $this->assertSame([[13.1, -59.62], [13.11, -59.59], [13.1, -59.56]], $draft['path']);
+        $this->assertSame([[13.1, -59.62], [13.1, -59.6], [13.11, -59.59], [13.1, -59.56]], $draft['path']);
 
         $by = collect($draft['places'])->keyBy('name');
         $this->assertSame(['Start Terminal', 'Mid Road', 'Side Village', 'Nowhere Lane', 'Far Town', 'End Terminal'], $by->keys()->all());
@@ -177,13 +177,13 @@ class PsvRouteDrafterTest extends TestCase
             ->assertHasNoTableActionErrors();
 
         $route->refresh();
-        $this->assertSame([[13.1, -59.62], [13.11, -59.59], [13.1, -59.56]], $route->path);
+        $this->assertSame([[13.1, -59.62], [13.1, -59.6], [13.11, -59.59], [13.1, -59.56]], $route->path);
         $this->assertSame(self::TEXT, $route->source_description);
         $this->assertSame('draft', $route->status, 'an unchecked line is not shown to riders');
         $this->assertGreaterThan(6000, $route->length_m);
 
         // No way back in this text: nothing changes.
         Livewire::test(ListPsvRoutes::class)->callTableAction('draftLine', $route, ['description' => self::TEXT, 'direction' => 'return']);
-        $this->assertSame([[13.1, -59.62], [13.11, -59.59], [13.1, -59.56]], $route->fresh()->path);
+        $this->assertSame([[13.1, -59.62], [13.1, -59.6], [13.11, -59.59], [13.1, -59.56]], $route->fresh()->path);
     }
 }
