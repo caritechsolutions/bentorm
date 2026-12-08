@@ -26,6 +26,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
@@ -77,6 +78,8 @@ class PsvRouteResource extends Resource
                 ->description('The official description, e.g. from the Transport Authority: "A to B via road, road, …, return via …". Not shown to riders. "Draw line from the description" (top of this page, after saving) drafts the line from it.')
                 ->schema([
                     Textarea::make('source_description')->hiddenLabel()->rows(4)->maxLength(4000),
+                    Textarea::make('source_notes')->label('To check (from the import)')->rows(2)->disabled()->dehydrated(false)
+                        ->visible(fn (?PsvRoute $record) => filled($record?->source_notes)),
                 ]),
             Section::make('Notes')->columnSpanFull()->collapsed()->schema([
                 ColorPicker::make('color')->label('Colour on the map')->helperText('Leave empty for the usual colour of this type of vehicle.'),
@@ -102,6 +105,8 @@ class PsvRouteResource extends Resource
             ->filters([
                 SelectFilter::make('operator')->label('Type')->options(PsvRoute::OPERATORS),
                 SelectFilter::make('status')->options(['draft' => 'Draft', 'published' => 'Published']),
+                Filter::make('flagged')->label('Import left a note to check')->query(fn ($query) => $query->whereNotNull('source_notes')),
+                Filter::make('no_line')->label('No line yet')->query(fn ($query) => $query->where('length_m', '<', 200)),
             ])
             ->recordActions([EditAction::make(), ...self::routeActions(), DeleteAction::make()]);
     }
