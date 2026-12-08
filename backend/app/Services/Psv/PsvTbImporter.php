@@ -195,6 +195,8 @@ class PsvTbImporter
                 $route->saveQuietly();
             }
 
+            PsvIndex::forget();
+
             return ['route' => $route, 'action' => $action];
         });
     }

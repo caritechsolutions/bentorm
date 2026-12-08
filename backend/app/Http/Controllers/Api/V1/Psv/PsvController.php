@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\V1\Psv;
 
 use App\Http\Controllers\Controller;
 use App\Models\PsvRoute;
+use App\Services\Psv\PsvIndex;
 use App\Services\Psv\PsvPlanner;
 use App\Support\Features;
 use App\Support\PsvGeometry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /** Rider app: PSV routes and "how do I get there". Only published routes, and only while PSV is switched on. */
 class PsvController extends Controller
@@ -16,12 +18,14 @@ class PsvController extends Controller
     {
         Features::require('psv', 'PSV');
 
-        return ['routes' => PsvRoute::query()->published()->with('stops')->orderBy('operator')->orderByRaw('LENGTH(number), number')->get()
+        // Kept in the cache until a route or stop changes.
+        return ['routes' => Cache::remember(PsvIndex::LIST_KEY, now()->addHours(12), fn () => PsvRoute::query()->published()->withCount('stops')
+            ->orderBy('operator')->orderByRaw('LENGTH(number), number')->get()
             ->map(fn (PsvRoute $r) => PsvPlanner::routeSummary($r) + [
                 // A lighter line for the overview map.
                 'path' => PsvGeometry::simplify($r->path ?? [], 20.0),
-                'stops' => $r->stops->count(),
-            ])->all()];
+                'stops' => $r->stops_count,
+            ])->all())];
     }
 
     public function show(PsvRoute $psvRoute): array

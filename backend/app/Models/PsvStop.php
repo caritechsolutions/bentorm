@@ -15,6 +15,12 @@ class PsvStop extends Model
         return ['lat' => 'float', 'lng' => 'float', 'seq' => 'integer', 'offset_m' => 'integer', 'time_s' => 'integer'];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Services\Psv\PsvIndex::forget());
+        static::deleted(fn () => \App\Services\Psv\PsvIndex::forget());
+    }
+
     public function route(): BelongsTo
     {
         return $this->belongsTo(PsvRoute::class, 'psv_route_id');

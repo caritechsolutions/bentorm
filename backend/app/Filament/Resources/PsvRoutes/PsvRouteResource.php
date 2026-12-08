@@ -260,6 +260,7 @@ class PsvRouteResource extends Resource
             $route->stops()->create(['name' => mb_substr(trim((string) ($s['name'] ?? '')), 0, 120) ?: 'Stop '.$n, 'lat' => (float) $s['lat'], 'lng' => (float) $s['lng'], 'time_s' => $time]);
         }
         $route->placeStops();
+        \App\Services\Psv\PsvIndex::forget();
     }
 
     public static function getPages(): array

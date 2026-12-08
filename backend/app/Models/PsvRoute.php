@@ -36,6 +36,9 @@ class PsvRoute extends Model
             $r->length_m = (int) round(PsvGeometry::length($path));
             [$r->min_lat, $r->max_lat, $r->min_lng, $r->max_lng] = PsvGeometry::bbox($path) ?? [null, null, null, null];
         });
+        // Journey lookups work from a cached index of the published routes.
+        static::saved(fn () => \App\Services\Psv\PsvIndex::forget());
+        static::deleted(fn () => \App\Services\Psv\PsvIndex::forget());
         // Stops keep their place along the line when the line changes.
         static::saved(fn (PsvRoute $r) => $r->wasChanged('path') || $r->wasRecentlyCreated ? $r->placeStops() : null);
     }
@@ -115,6 +118,7 @@ class PsvRoute extends Model
             $s->seq = $i + 1;
             $s->saveQuietly();
         }
+        \App\Services\Psv\PsvIndex::forget();
     }
 
     /** Is the route running at this time of day? Unknown hours count as running. */
