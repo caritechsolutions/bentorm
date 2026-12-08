@@ -122,7 +122,7 @@ class PsvRouteDrafterTest extends TestCase
         $this->assertFalse($by['Far Town']['found'], '20 km from its neighbours: a wrong match, ignored');
 
         // Two route requests: end to end, then again through the one place that was missed.
-        $routes = Http::recorded(fn (Request $r) => str_contains($r->url(), 'routes.googleapis.com'));
+        $routes = Http::recorded(fn (Request $r) => str_contains($r->url(), 'routes.googleapis.com'))->values();
         $this->assertCount(2, $routes);
         $second = $routes[1][0]->data();
         $this->assertCount(1, $second['intermediates']);
