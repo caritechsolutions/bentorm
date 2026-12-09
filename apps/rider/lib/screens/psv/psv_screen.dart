@@ -117,9 +117,9 @@ class _PsvScreenState extends State<PsvScreen> {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        _PlaceRow(key: const Key('psv-from'), icon: Icons.my_location, color: Brand.blue, label: _from?.label ?? 'Where are you starting?', onTap: () => _choose(from: true)),
+        _PlaceRow(key: const Key('psv-from'), caption: 'From', icon: Icons.my_location, color: Brand.blue, label: _from?.label ?? 'Where are you starting?', hint: _from == null, onTap: () => _choose(from: true)),
         const Divider(height: 1),
-        _PlaceRow(key: const Key('psv-to'), icon: Icons.place, color: Brand.red, label: _to?.label ?? 'Where to?', hint: _to == null, onTap: () => _choose(from: false)),
+        _PlaceRow(key: const Key('psv-to'), caption: 'To', icon: Icons.place, color: Brand.red, label: _to?.label ?? 'Where to?', hint: _to == null, onTap: () => _choose(from: false)),
         const SizedBox(height: 16),
         if (_to == null)
           const Text('Tell us where you\'re going and we\'ll show which bus or van to catch.', style: TextStyle(color: Colors.black54)),
@@ -166,7 +166,10 @@ class _PsvScreenState extends State<PsvScreen> {
 }
 
 class _PlaceRow extends StatelessWidget {
-  const _PlaceRow({super.key, required this.icon, required this.color, required this.label, required this.onTap, this.hint = false});
+  const _PlaceRow({super.key, required this.caption, required this.icon, required this.color, required this.label, required this.onTap, this.hint = false});
+
+  /// "From" or "To".
+  final String caption;
   final IconData icon;
   final Color color;
   final String label;
@@ -177,12 +180,15 @@ class _PlaceRow extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(children: [
             Icon(icon, color: color, size: 22),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: hint ? FontWeight.bold : FontWeight.normal)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(caption, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black54, letterSpacing: 0.3)),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: hint ? FontWeight.bold : FontWeight.normal)),
+              ]),
             ),
             const Icon(Icons.chevron_right, color: Colors.black38),
           ]),

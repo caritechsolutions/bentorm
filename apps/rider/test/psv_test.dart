@@ -96,6 +96,8 @@ Map<String, dynamic> plan({bool running = true}) => {
 Future<void> openPsvAndChooseOistins(WidgetTester tester) async {
   await tapKey(tester, 'mode-psv');
   expect(find.text('Bus & van'), findsOneWidget);
+  expect(find.text('From'), findsOneWidget);
+  expect(find.text('To'), findsOneWidget);
   await tapKey(tester, 'psv-to');
   await tester.enterText(find.byKey(const Key('search')), 'oistins');
   await settle(tester, 6);

@@ -7,7 +7,7 @@ import '../api/api_client.dart';
 import '../api/models.dart';
 import '../api/shop_models.dart';
 import '../brand.dart';
-import '../config.dart';
+import '../state/location.dart';
 import '../state/scope.dart';
 import '../widgets/ride_map.dart';
 import 'cards_screen.dart';
@@ -37,6 +37,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// The pickup is "where I am" (not a place the rider picked): it follows the rider when they come back.
   bool _pickupIsHere = false;
+
+  /// Set when the phone gave no position: the rider is asked to turn location on, or to type a pickup.
+  LocationProblem? _noLocation;
   Place? _dropoff;
   final List<Place> _stops = [];
   static const maxStops = 2;
@@ -92,6 +95,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && _owed.isNotEmpty) _loadOwed();
     // Back in the app before booking: if the pickup is "where I am", it moves with the rider.
     if (state == AppLifecycleState.resumed && !_away && _pickupIsHere && _dropoff == null) _pickupHere();
+    // Back from the phone's settings after being asked to turn location on.
+    if (state == AppLifecycleState.resumed && !_away && _noLocation != null && _pickup == null) _pickupHere(onlyIfEmpty: true);
   }
 
   Future<void> _loadOwed() async {
@@ -197,16 +202,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final scope = AppScope.of(context);
     final me = await scope.location.current();
     if (!mounted) return;
-    final point = me ?? const LatLngPoint(AppConfig.defaultLat, AppConfig.defaultLng);
-    setState(() => _me = me ?? _me);
+    if (me == null) {
+      // No position: never guess. A pickup that followed the rider is dropped; one they chose themselves stays.
+      setState(() {
+        _noLocation = scope.location.problem ?? LocationProblem.noFix;
+        if (_pickupIsHere) {
+          _pickup = null;
+          _pickupIsHere = false;
+        }
+      });
+      return;
+    }
+    setState(() {
+      _me = me;
+      _noLocation = null;
+    });
     if (onlyIfEmpty && _pickup != null) return;
-    final here = await scope.api.reverse(point.lat, point.lng);
+    final here = await scope.api.reverse(me.lat, me.lng);
     if (!mounted || (onlyIfEmpty && _pickup != null)) return;
     setState(() {
-      _pickup = here ?? Place(name: me != null ? 'Current location' : 'Bridgetown', lat: point.lat, lng: point.lng);
+      _pickup = here ?? Place(name: 'Current location', lat: me.lat, lng: me.lng);
       _pickupIsHere = true;
     });
     _loadCars();
+  }
+
+  /// "Turn on location": opens the phone's settings when only they can change it, then looks again.
+  Future<void> _fixLocation() async {
+    final location = AppScope.of(context).location;
+    await location.fix();
+    if (mounted) await _pickupHere(onlyIfEmpty: true);
+  }
+
+  /// A trip needs a pickup. Without one (location off), the rider is asked for it first.
+  Future<bool> _havePickup() async {
+    if (_pickup != null) return true;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('First, tell us where to pick you up.')));
+    await _choosePickup();
+    return mounted && _pickup != null;
   }
 
   Future<void> _loadCards() async {
@@ -246,7 +279,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _goTo(SavedPlace p) {
+  Future<void> _goTo(SavedPlace p) async {
+    if (!await _havePickup()) return;
     setState(() => _dropoff = p.place);
     _quote();
   }
@@ -265,6 +299,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openPsv() async {
     final taxiTo = await Navigator.of(context).push<Place>(MaterialPageRoute(builder: (_) => PsvScreen(from: _pickup, me: _me, saved: _places)));
     if (taxiTo != null && mounted) {
+      if (!await _havePickup()) return;
       setState(() => _dropoff = taxiTo);
       _quote();
     }
@@ -302,6 +337,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _chooseDropoff() async {
+    if (!await _havePickup()) return;
     final place = await Navigator.of(context).push<Place>(MaterialPageRoute(
       builder: (_) => SearchScreen(title: 'Where to?', near: _me ?? (_pickup == null ? null : LatLngPoint(_pickup!.lat, _pickup!.lng)), saved: _places),
     ));
@@ -741,8 +777,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const SizedBox(height: 12),
           Text(firstName == null ? 'Where are you going?' : 'Hi $firstName, where to?', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
-          _StopRow(icon: Icons.trip_origin, color: Brand.blue, label: _pickup?.label ?? 'Finding your location…', onTap: _choosePickup),
+          if (_noLocation != null && _pickup == null) _locationCard(_noLocation!),
+          _StopRow(
+            key: const Key('pickup-row'),
+            caption: 'Pickup',
+            icon: Icons.trip_origin,
+            color: Brand.blue,
+            label: _pickup?.label ?? (_noLocation != null ? 'Set your pickup' : 'Finding your location…'),
+            strong: _pickup == null && _noLocation != null,
+            onTap: _choosePickup,
+          ),
           const SizedBox(height: 8),
+          const Padding(padding: EdgeInsets.only(left: 2, bottom: 4), child: Text('Drop-off', style: _StopRow.captionStyle)),
           Material(
             color: const Color(0xFFF5F6F7),
             borderRadius: BorderRadius.circular(12),
@@ -778,13 +824,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       );
 
+  /// Shown instead of guessing where the rider is.
+  Widget _locationCard(LocationProblem why) {
+    final (String text, String action) = switch (why) {
+      LocationProblem.off => ("Your phone's location is off, so we can't see where to pick you up.", 'Turn on location'),
+      LocationProblem.denied => ("Ride Coop isn't allowed to use your location, so we can't see where to pick you up.", 'Allow location'),
+      LocationProblem.blocked => ("Ride Coop isn't allowed to use your location. You can allow it in your phone's settings.", 'Open settings'),
+      LocationProblem.noFix => ("We couldn't find your location just now.", 'Try again'),
+    };
+    return Container(
+      key: const Key('location-off'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: const Color(0xFFFFF4D6), borderRadius: BorderRadius.circular(12)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.location_off, color: Brand.charcoal),
+          const SizedBox(width: 10),
+          Expanded(child: Text('$text You can also type your pickup below.', style: const TextStyle(fontSize: 14))),
+        ]),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton(key: const Key('location-fix'), onPressed: _fixLocation, child: Text(action)),
+        ),
+      ]),
+    );
+  }
+
   Widget _booking() {
     final q = _quoteSelected;
     final route = _estimate?.route;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _StopRow(icon: Icons.trip_origin, color: Brand.blue, label: _pickup?.label ?? '', onTap: _choosePickup),
+        _StopRow(caption: 'Pickup', icon: Icons.trip_origin, color: Brand.blue, label: _pickup?.label ?? 'Set your pickup', onTap: _choosePickup),
         const SizedBox(height: 6),
         for (var i = 0; i < _stops.length; i++)
           Padding(
@@ -797,7 +871,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ]),
           ),
         const SizedBox(height: 6),
-        _StopRow(icon: Icons.place, color: Brand.red, label: _dropoff!.label, onTap: _chooseDropoff),
+        _StopRow(caption: 'Drop-off', icon: Icons.place, color: Brand.red, label: _dropoff!.label, onTap: _chooseDropoff),
         if (_stops.length < maxStops)
           Align(
             alignment: Alignment.centerLeft,
@@ -921,11 +995,19 @@ class _ModeChip extends StatelessWidget {
 }
 
 class _StopRow extends StatelessWidget {
-  const _StopRow({required this.icon, required this.color, required this.label, required this.onTap});
+  const _StopRow({super.key, required this.icon, required this.color, required this.label, required this.onTap, this.caption, this.strong = false});
   final IconData icon;
   final Color color;
   final String label;
   final VoidCallback onTap;
+
+  /// What the row is: "Pickup", "Drop-off".
+  final String? caption;
+
+  /// Something the rider still has to fill in.
+  final bool strong;
+
+  static const captionStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black54, letterSpacing: 0.3);
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -936,7 +1018,12 @@ class _StopRow extends StatelessWidget {
           child: Row(children: [
             Icon(icon, color: color, size: 20),
             const SizedBox(width: 12),
-            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15))),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                if (caption != null) Text(caption!, style: captionStyle),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: strong ? FontWeight.bold : FontWeight.normal)),
+              ]),
+            ),
             const Icon(Icons.edit_outlined, size: 16, color: Colors.black38),
           ]),
         ),
