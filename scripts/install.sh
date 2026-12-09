@@ -56,6 +56,8 @@ trap 'die "Installer failed at line $LINENO: $BASH_COMMAND (exit $?)"' ERR
 
 [[ $EUID -eq 0 ]] || die "Run as root (curl ... | sudo bash)"
 command -v apt-get >/dev/null || die "This installer supports Ubuntu/Debian only"
+# Ubuntu's own automatic updates sometimes hold the package lock: wait for them (up to 10 minutes) instead of failing.
+apt-get() { command apt-get -o DPkg::Lock::Timeout=600 "$@"; }
 export DEBIAN_FRONTEND=noninteractive
 
 # ---------------------------------------------------------------- packages

@@ -9,7 +9,7 @@ main() {
   REPO_URL="https://github.com/caritechsolutions/bentorm"
   INSTALL_DIR="/opt/bentorm"
   BRANCH="${BRANCH:-main}"
-  command -v git >/dev/null || { apt-get update -qq --allow-releaseinfo-change && apt-get install -y -qq git >/dev/null; }
+  command -v git >/dev/null || { apt-get -o DPkg::Lock::Timeout=600 update -qq --allow-releaseinfo-change && apt-get -o DPkg::Lock::Timeout=600 install -y -qq git >/dev/null; }
   git config --global --add safe.directory "$INSTALL_DIR" >/dev/null 2>&1 || true
   if [[ -d "$INSTALL_DIR/.git" ]]; then
     git -C "$INSTALL_DIR" fetch -q origin "$BRANCH"
