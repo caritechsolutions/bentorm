@@ -1,0 +1,111 @@
+name: Play release
+
+# Builds the Android App Bundles (.aab) for Google Play, signed with the upload key, and publishes them as a
+# pre-release for download. Started by hand. The key comes from two repository secrets and is never in the repository:
+#   UPLOAD_KEYSTORE_BASE64    the keystore, base64 (upload-keystore.base64.txt from scripts/make-upload-key.sh)
+#   UPLOAD_KEYSTORE_PASSWORD  its password (upload-password.txt)
+# Without them the bundles are still built (to prove the release build works) but are not published.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.47.5
+  API_BASE: https://api.ridecoop.net/api/v1
+  GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+  # SHA-256 of the upload certificate registered with Google Play for both apps (public).
+  UPLOAD_CERT_SHA256: "72:C1:63:BD:A3:C8:40:AE:35:A6:17:B4:C6:23:F7:0E:1E:44:0E:B2:47:CB:6A:5A:9A:98:31:24:F5:68:B1:1B"
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: rider
+            id: com.ridecoopcustomer.android
+          - app: driver
+            id: com.ridecoopandroid.driver
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      - name: Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ANDROID_APP_ID: ${{ matrix.id }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then echo "::warning::GOOGLE_SERVICES_JSON secret not set - push notifications off in this build"; exit 0; fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          if ! jq -e --arg p "$ANDROID_APP_ID" '.client[] | select(.client_info.android_client_info.package_name==$p)' android/app/google-services.json >/dev/null; then
+            echo "::warning::$ANDROID_APP_ID is not in google-services.json - push off"; rm android/app/google-services.json; exit 0
+          fi
+          echo "FIREBASE_DEFINES=--dart-define=PUSH=true" >> "$GITHUB_ENV"
+
+      - name: Upload key
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ] || [ -z "$UPLOAD_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Upload key secrets not set - building to prove the release build works; nothing is published"; exit 0
+          fi
+          umask 077
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | tr -d ' \n\r' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          keytool -list -alias upload -keystore "$RUNNER_TEMP/upload.jks" -storepass "$UPLOAD_KEYSTORE_PASSWORD" >/dev/null \
+            || { echo "::error::The keystore and password secrets do not open together - check both were pasted whole"; exit 1; }
+          echo "UPLOAD_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          echo "SIGNED=1" >> "$GITHUB_ENV"
+
+      - name: Build bundle
+        env:
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          flutter build appbundle --release --dart-define=API_BASE=$API_BASE $FIREBASE_DEFINES 2>&1 | tee /tmp/build.txt
+          ls -la build/app/outputs/bundle/release/
+
+      - name: Check signature
+        run: |
+          AAB=build/app/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$AAB" | grep -E "Owner:|SHA256:" | tee /tmp/cert.txt
+          if [ -z "$SIGNED" ]; then echo "::warning::Signed with the debug key (no upload key) - not for Play"; exit 0; fi
+          grep -q "$UPLOAD_CERT_SHA256" /tmp/cert.txt || { echo "::error::Bundle is not signed with the registered upload key"; exit 1; }
+          echo "Signed with the registered upload key."
+
+      - name: Publish log on failure
+        if: failure()
+        working-directory: .
+        run: |
+          mkdir -p /tmp/ci && tail -c 200000 /tmp/build.txt > /tmp/ci/build.txt 2>/dev/null || true; cp /tmp/cert.txt /tmp/ci/ 2>/dev/null || true
+          cd /tmp/ci && git init -q && git checkout -q -b ci-logs-play-${{ matrix.app }}
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "${GITHUB_SHA}" > sha.txt && git add -A && git commit -qm "Play build log for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-play-${{ matrix.app }}
+
+      - name: Publish bundle
+        if: env.SIGNED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr '+' '-')
+          AAB=ridecoop-${{ matrix.app }}-$VER-$SHA.aab
+          cp build/app/outputs/bundle/release/app-release.aab "$AAB"
+          gh release create "${{ matrix.app }}-play-$VER-$SHA" "$AAB" --prerelease \
+            --title "${{ matrix.app }} app for Google Play $VER ($SHA)" --notes "App bundle signed with the upload key, for upload in the Play Console. Version $VER, from $SHA, talking to $API_BASE."

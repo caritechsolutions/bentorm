@@ -34,11 +34,25 @@ android {
         manifestPlaceholders["MAPS_API_KEY"] = System.getenv("GOOGLE_MAPS_API_KEY") ?: ""
     }
 
+    // Google Play upload key. CI decodes the keystore from a repository secret and passes its path and password in
+    // the environment (see .github/workflows/play-release.yml); the key is never in the repository. Without them a
+    // release build is signed with the debug key, which Play does not accept.
+    val uploadKeystore: String? = System.getenv("UPLOAD_KEYSTORE_PATH")
+    signingConfigs {
+        if (!uploadKeystore.isNullOrEmpty()) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storeType = "pkcs12"
+                storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (uploadKeystore.isNullOrEmpty()) "debug" else "upload")
         }
     }
 }
