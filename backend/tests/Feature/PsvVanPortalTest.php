@@ -80,6 +80,9 @@ class PsvVanPortalTest extends TestCase
 
     public function test_the_owner_adds_a_van_gives_it_to_a_driver_and_an_admin_approves_it(): void
     {
+        // (Made before the portal is opened: inside it, Filament puts every new car into the fleet.)
+        $driver = $this->makeApprovedDriver($this->bb);
+        $driver->driverProfile->forceFill(['is_online' => false])->save();
         $this->asFleet();
         $this->assertSame(['11' => '11 · Bridgetown – Oistins'], \App\Filament\Fleet\Resources\Vans\VanResource::routeOptions('zr'));
         Livewire::test(ManageVans::class)
@@ -90,8 +93,6 @@ class PsvVanPortalTest extends TestCase
         // The same plate can't be added twice.
         Livewire::test(ManageVans::class)->callAction('create', ['plate' => 'ZR123', 'operator' => 'zr', 'number' => '11'])->assertHasActionErrors(['plate']);
 
-        $driver = $this->makeApprovedDriver($this->bb);
-        $driver->driverProfile->forceFill(['is_online' => false])->save();
         $fd = FleetDriver::query()->create(['fleet_id' => $this->fleet->id, 'driver_id' => $driver->id, 'phone' => $driver->phone, 'status' => FleetDriver::ACTIVE]);
         Livewire::test(ManageDrivers::class)->assertCanSeeTableRecords([$fd])->callTableAction('vans', $fd, ['vans' => [$van->id]])->assertHasNoTableActionErrors();
         $this->assertSame([$van->id], $fd->vans()->pluck('psv_vans.id')->all());
