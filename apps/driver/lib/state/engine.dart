@@ -68,7 +68,13 @@ class DriverEngine extends ChangeNotifier {
   Future<void> answerInvite(FleetInvite invite, {required bool accept}) async {
     try {
       await api.respondToInvite(invite.id, accept: accept);
-      message = accept ? 'You can now drive ${invite.fleetName}\'s cars. Choose one under My vehicles.' : 'Invitation declined.';
+      message = !accept
+          ? 'Invitation declined.'
+          : invite.vans.isNotEmpty && invite.cars.isEmpty
+              ? 'You can now drive ${invite.fleetName}\'s vans. Go on duty under Van duty in the menu.'
+              : invite.vans.isNotEmpty
+                  ? 'You can now drive ${invite.fleetName}\'s cars and vans. Choose a car under My vehicles; go on duty in a van under Van duty.'
+                  : 'You can now drive ${invite.fleetName}\'s cars. Choose one under My vehicles.';
       await refreshStatus();
     } on ApiException catch (e) {
       message = e.message;

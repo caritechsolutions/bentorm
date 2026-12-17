@@ -171,4 +171,43 @@ void main() {
     expect(find.textContaining('taken off duty'), findsOneWidget);
     await unmount(tester, app);
   });
+
+  testWidgets('an invitation that offers vans says vans; after accepting, the van is under My vehicles and Van duty', (tester) async {
+    final invited = jsonDecode(jsonEncode(fixture('profile_fleet_invite'))) as Map<String, dynamic>;
+    final invite = (invited['fleet_invites'] as List).first as Map<String, dynamic>;
+    invite['vehicles'] = <dynamic>[];
+    invite['vans'] = [
+      {'plate': 'ZR123', 'line': 'ZR 11', 'label': null}
+    ];
+    final inviteId = invite['id'];
+    var accepted = false;
+    final server = driverServer(profile: 'profile_fleet_invite')
+      ..handle('GET /driver/profile', (_) => accepted ? fixture('profile_fleet_joined') : invited)
+      ..handle('POST /driver/fleet-invites/$inviteId/accept', (_) {
+        accepted = true;
+        return fixture('fleet_invite_accepted');
+      })
+      ..handle('GET /psv/duty', (_) => {
+            'vans': accepted ? [vanJson()] : [],
+            'duty': null,
+          })
+      ..on('GET /driver/vehicles', []);
+    final app = await pumpDriverApp(tester, server);
+
+    expect(find.text('Island Taxis invited you to drive their vans'), findsOneWidget);
+    expect(find.text('ZR123 · ZR 11'), findsOneWidget);
+    expect(find.textContaining('under Van duty'), findsOneWidget);
+    await tapKey(tester, 'invite-accept');
+    expect(find.textContaining('Go on duty under Van duty in the menu'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await settle(tester);
+    expect(find.byKey(const Key('drawer-vans')), findsOneWidget, reason: 'Van duty appears as soon as a van is given');
+    await tapKey(tester, 'drawer-vehicles');
+    expect(find.byKey(const Key('van-card-ZR123')), findsOneWidget);
+    expect(find.text('No vehicles yet. Add your own car, or accept a fleet\'s invitation.'), findsNothing);
+    await tapKey(tester, 'van-card-open-ZR123');
+    expect(find.text('Go on duty in a van'), findsOneWidget);
+    await unmount(tester, app);
+  });
 }

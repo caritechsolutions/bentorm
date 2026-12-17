@@ -171,13 +171,25 @@ class DriverStatus {
 
 /// A taxi owner's invitation to drive their cars.
 class FleetInvite {
-  FleetInvite({required this.id, required this.fleetName, this.fleetPhone, this.cars = const []});
+  FleetInvite({required this.id, required this.fleetName, this.fleetPhone, this.cars = const [], this.vans = const []});
   final int id;
   final String fleetName;
   final String? fleetPhone;
 
   /// "PLATE · Make Model" of the cars offered.
   final List<String> cars;
+
+  /// "PLATE · ZR 11" of the vans offered (driven from Van duty).
+  final List<String> vans;
+
+  /// What the fleet is offering, in words: "cars", "vans", "cars and vans" — or "vehicles" when it hasn't said yet.
+  String get what => cars.isNotEmpty && vans.isNotEmpty
+      ? 'cars and vans'
+      : vans.isNotEmpty
+          ? 'vans'
+          : cars.isNotEmpty
+              ? 'cars'
+              : 'vehicles';
 
   factory FleetInvite.fromJson(Map<String, dynamic> j) => FleetInvite(
         id: _in(j['id']) ?? 0,
@@ -186,6 +198,10 @@ class FleetInvite {
         cars: _l(j['vehicles']).map((e) {
           final v = _m(e);
           return [_s(v['plate']), [_s(v['make']), _s(v['model'])].whereType<String>().join(' ')].whereType<String>().where((x) => x.isNotEmpty).join(' · ');
+        }).toList(),
+        vans: _l(j['vans']).map((e) {
+          final v = _m(e);
+          return [_s(v['plate']), _s(v['line'])].whereType<String>().where((x) => x.isNotEmpty).join(' · ');
         }).toList(),
       );
 }

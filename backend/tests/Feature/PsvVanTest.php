@@ -280,4 +280,23 @@ class PsvVanTest extends TestCase
         $this->assertSame('owner', PsvDuty::query()->latest('id')->first()->ended_reason);
         $this->actingAs($mark, 'sanctum')->getJson('/api/v1/psv/duty')->assertJsonCount(0, 'vans')->assertJsonPath('duty', null);
     }
+
+    public function test_an_invitation_says_which_vans_are_offered_and_accepting_gives_the_driver_the_van(): void
+    {
+        $d = $this->makeApprovedDriver($this->bb);
+        $d->driverProfile->forceFill(['is_online' => false])->save();
+        // Invited by phone, before the driver has anything to do with the fleet.
+        $fd = FleetDriver::query()->create(['fleet_id' => $this->fleet->id, 'phone' => $d->phone, 'status' => FleetDriver::INVITED]);
+        app(PsvVanService::class)->setVans($fd, [$this->van->id]);
+
+        $this->actingAs($d, 'sanctum')->getJson('/api/v1/driver/fleet-invites')->assertOk()
+            ->assertJsonPath('invites.0.fleet.name', 'South Coast Vans')->assertJsonCount(0, 'invites.0.vehicles')
+            ->assertJsonPath('invites.0.vans.0.plate', 'ZR123')->assertJsonPath('invites.0.vans.0.line', 'ZR 11');
+        // Not theirs until they accept.
+        $this->actingAs($d, 'sanctum')->getJson('/api/v1/psv/duty')->assertJsonCount(0, 'vans');
+
+        $this->actingAs($d, 'sanctum')->postJson("/api/v1/driver/fleet-invites/{$fd->id}/accept")->assertOk();
+        $this->actingAs($d, 'sanctum')->getJson('/api/v1/psv/duty')->assertJsonCount(1, 'vans')->assertJsonPath('vans.0.plate', 'ZR123')->assertJsonPath('vans.0.blocked', null);
+        $this->onDuty($d->fresh())->assertOk();
+    }
 }

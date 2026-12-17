@@ -53,6 +53,8 @@ class ProfileController extends Controller
             'id' => $i->id,
             'fleet' => ['id' => $i->fleet->id, 'name' => $i->fleet->name, 'phone' => $i->fleet->phone],
             'vehicles' => $i->vehicles->map(fn ($v) => ['id' => $v->id, 'plate' => $v->plate, 'make' => $v->make, 'model' => $v->model, 'colour' => $v->colour])->values(),
+            // Vans (ZRs, minibuses) offered: driven from "Van duty", not picked as a car.
+            'vans' => $i->vans->map(fn ($v) => ['plate' => $v->plate, 'line' => $v->line(), 'label' => $v->label])->values(),
             'invited_at' => $i->updated_at?->toIso8601String(),
         ];
     }

@@ -47,7 +47,7 @@ class FleetService
         $row->vehicles()->sync($fleet->vehicles()->whereKey($vehicleIds)->pluck('id'));
 
         if ($user) {
-            $this->push->notify($user->id, new PushMessage("{$fleet->name} invited you", 'Open Ride Coop Driver to accept and drive their cars.', ['type' => 'fleet_invite']));
+            $this->push->notify($user->id, new PushMessage("{$fleet->name} invited you", 'Open Ride Coop Driver to accept and drive their vehicles.', ['type' => 'fleet_invite']));
         }
 
         return $row;
@@ -59,7 +59,7 @@ class FleetService
         return FleetDriver::query()->where('status', FleetDriver::INVITED)
             ->where(fn ($q) => $q->where('driver_id', $driver->id)->orWhere(fn ($w) => $w->whereNull('driver_id')->where('phone', $driver->phone)))
             ->whereHas('fleet', fn ($q) => $q->where('status', 'approved'))
-            ->with(['fleet', 'vehicles'])->latest('id')->get();
+            ->with(['fleet', 'vehicles', 'vans'])->latest('id')->get();
     }
 
     public function respond(FleetDriver $invite, User $driver, bool $accept): FleetDriver

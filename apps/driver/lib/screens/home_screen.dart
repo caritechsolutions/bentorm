@@ -99,6 +99,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _loadVans();
   }
 
+  /// My vehicles, then the vans check again (a fleet may have given one since).
+  Future<void> _openVehiclesAndVans() async {
+    await _openVehicles();
+    if (mounted) _loadVans();
+  }
+
   Future<void> _openLearner() async {
     final status = _learner;
     if (status == null) return;
@@ -123,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final e = _engine;
         return Scaffold(
-          drawer: _Menu(onAccount: _openAccount, onVehicles: _openVehicles, onLearner: _learner == null ? null : _openLearner, onVans: _vans == null ? null : _openVans),
+          drawer: _Menu(onAccount: _openAccount, onVehicles: _openVehiclesAndVans, onLearner: _learner == null ? null : _openLearner, onVans: _vans == null ? null : _openVans),
           body: Stack(children: [
             Positioned.fill(
               child: DriverMap(me: e.position, center: e.position ?? const LatLngPoint(AppConfig.defaultLat, AppConfig.defaultLng), bottomPadding: 260),
@@ -244,7 +250,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final blockers = e.blockers;
     final car = p.currentVehicle;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final i in e.status!.invites) _InviteCard(invite: i, onAnswer: (accept) => e.answerInvite(i, accept: accept)),
+      for (final i in e.status!.invites)
+        _InviteCard(
+          invite: i,
+          onAnswer: (accept) async {
+            await e.answerInvite(i, accept: accept);
+            // A fleet that gave vans: "Van duty" appears in the menu straight away.
+            if (accept && mounted) _loadVans();
+          },
+        ),
       Text('Hi ${AppScope.of(context).session.user?.firstName ?? 'there'}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
       const SizedBox(height: 4),
       Text(p.status == 'approved' ? 'You\'re offline.' : _statusLine(p.status), style: const TextStyle(color: Colors.black54)),
@@ -484,14 +498,18 @@ class _InviteCardState extends State<_InviteCard> {
       decoration: BoxDecoration(color: Brand.blue.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14), border: Border.all(color: Brand.blue)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.local_taxi, color: Brand.blue),
+          Icon(i.vans.isNotEmpty && i.cars.isEmpty ? Icons.airport_shuttle : Icons.local_taxi, color: Brand.blue),
           const SizedBox(width: 8),
-          Expanded(child: Text('${i.fleetName} invited you to drive their cars', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+          Expanded(child: Text('${i.fleetName} invited you to drive their ${i.what}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
         ]),
         if (i.cars.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(i.cars.join('\n'))),
+        if (i.vans.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(i.vans.join('\n'))),
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('Earnings in their cars are paid to ${i.fleetName}. Your own car and documents stay yours.',
+          child: Text(
+              i.vans.isNotEmpty && i.cars.isEmpty
+                  ? 'You go on duty in a van from the menu, under Van duty. Your own car and documents stay yours.'
+                  : 'Earnings in their cars are paid to ${i.fleetName}. Your own car and documents stay yours.',
               style: const TextStyle(color: Colors.black54, fontSize: 13)),
         ),
         const SizedBox(height: 10),

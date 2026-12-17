@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:ridecoop_core/ridecoop_core.dart';
 
 import '../api/models.dart';
+import '../api/psv_models.dart';
 import '../state/scope.dart';
 import 'documents_screen.dart';
+import 'van_duty_screen.dart';
 import 'vehicle_form.dart';
 
 /// My vehicles: the driver's own cars and the fleet cars they've been given. Pick the one you're driving today.
@@ -17,6 +19,7 @@ class VehiclesScreen extends StatefulWidget {
 
 class _VehiclesScreenState extends State<VehiclesScreen> {
   List<Vehicle>? _cars;
+  VanDutyStatus? _vans;
   int? _current;
   String? _error;
   int? _busy;
@@ -32,8 +35,16 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
     try {
       final cars = await scope.api.vehicles();
       await scope.engine.refreshStatus();
+      // Vans a fleet has given this driver (driven from Van duty, not picked like a car).
+      VanDutyStatus? vans;
+      try {
+        vans = await scope.api.vanDutyStatus();
+      } on ApiException {
+        vans = null;
+      }
       if (!mounted) return;
       setState(() {
+        _vans = vans;
         _cars = cars;
         _current = scope.engine.status?.profile.currentVehicle?.id;
         _error = null;
@@ -83,8 +94,9 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
               padding: EdgeInsets.only(bottom: 12),
               child: Text('Go offline to switch cars.', style: TextStyle(color: Colors.black54)),
             ),
-          if (cars != null && cars.isEmpty) const Text('No vehicles yet. Add your own car, or accept a fleet\'s invitation.'),
+          if (cars != null && cars.isEmpty && (_vans?.vans.isEmpty ?? true)) const Text('No vehicles yet. Add your own car, or accept a fleet\'s invitation.'),
           for (final v in cars ?? const <Vehicle>[]) _card(v, online),
+          for (final v in _vans?.vans ?? const <VanInfo>[]) _vanCard(v),
             if (cars != null)
               OutlinedButton.icon(
                 key: const Key('add-vehicle'),
@@ -94,6 +106,38 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
               ),
           ]),
         ),
+      ),
+    );
+  }
+
+  /// A fleet's van: shown here so the driver can see it was given to them; it is driven from Van duty.
+  Widget _vanCard(VanInfo v) {
+    final status = _vans!;
+    return Card(
+      key: Key('van-card-${v.plate}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E5E8))),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.airport_shuttle, color: Brand.charcoal),
+            const SizedBox(width: 10),
+            Expanded(child: Text('${v.plate} · ${v.line}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+            if ((v.fleet ?? '').isNotEmpty) Chip(avatar: const Icon(Icons.apartment, size: 16), label: Text(v.fleet!), visualDensity: VisualDensity.compact),
+          ]),
+          if ((v.routeName ?? '').isNotEmpty) Text(v.routeName!, style: const TextStyle(color: Colors.black54)),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(v.blocked ?? 'A van. Go on duty in it under Van duty.', style: TextStyle(color: v.blocked == null ? Colors.black54 : Brand.red, fontSize: 13)),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: Key('van-card-open-${v.plate}'),
+            onPressed: () => _open(VanDutyScreen(status: status)),
+            child: const Text('Van duty'),
+          ),
+        ]),
       ),
     );
   }
