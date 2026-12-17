@@ -157,4 +157,26 @@ class PsvVanPortalTest extends TestCase
         $this->assertSame(150, Features::forApps()['psv.rate_within_m']);
         $this->assertTrue(Features::forApps()['psv.vans']);
     }
+
+    public function test_the_demo_fleet_command_makes_a_login_that_works_and_can_be_run_again(): void
+    {
+        $this->artisan('bentorm:demo-fleet')->expectsOutputToContain('Demo fleet owner ready')->expectsOutputToContain('demo.fleet@ridecoop.net')->assertSuccessful();
+        $user = User::query()->where('email', 'demo.fleet@ridecoop.net')->firstOrFail();
+        $this->assertSame(['+12465550100', 'rider'], [$user->phone, $user->role->value]);
+        $fleet = $user->fleets()->firstOrFail();
+        $this->assertSame(['Demo Vans', 'approved', 'owner'], [$fleet->name, $fleet->status, $fleet->pivot->role]);
+        $this->assertTrue($user->canAccessPanel(Filament::getPanel('fleet')));
+        $first = $user->password;
+
+        // Again: same login and fleet, a new password.
+        $this->artisan('bentorm:demo-fleet')->assertSuccessful();
+        $this->assertSame(1, User::query()->where('email', 'demo.fleet@ridecoop.net')->count());
+        $this->assertSame(1, $user->fresh()->fleets()->count());
+        $this->assertNotSame($first, $user->fresh()->password);
+
+        // Never an admin's number, and never someone else's email.
+        $admin = $this->makeUser('admin');
+        $this->artisan('bentorm:demo-fleet', ['--phone' => $admin->phone, '--email' => 'x@example.com'])->assertFailed();
+        $this->artisan('bentorm:demo-fleet', ['--phone' => '+12465550177', '--email' => 'owner@example.com'])->assertFailed();
+    }
 }
