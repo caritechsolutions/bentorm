@@ -137,6 +137,7 @@ class PsvLeg {
     this.waitMinutes = 0,
     this.stops = 0,
     this.departsAt,
+    this.live,
   });
 
   final bool isRide;
@@ -158,6 +159,9 @@ class PsvLeg {
   /// On a timetabled route: when the vehicle is due where the rider gets on ("6:05 am").
   final String? departsAt;
 
+  /// A van that is on the road and coming to where the rider gets on.
+  final PsvLiveVan? live;
+
   factory PsvLeg.fromJson(Map<String, dynamic> j) => PsvLeg(
         isRide: j['type'] == 'ride',
         purpose: j['purpose'] as String?,
@@ -171,6 +175,7 @@ class PsvLeg {
         waitMinutes: _i(j['wait_minutes']),
         stops: _i(j['stops']),
         departsAt: j['departs_at'] is String ? psvClock(j['departs_at'] as String) : null,
+        live: j['live'] is Map ? PsvLiveVan.fromJson(_m(j['live'])) : null,
       );
 }
 
@@ -233,4 +238,69 @@ class PsvPlan {
         walkM: j['walk'] is Map ? _i((j['walk'] as Map)['distance_m']) : null,
         message: j['message'] as String?,
       );
+}
+
+/// A van (ZR or minibus) that is on the road now.
+class PsvVan {
+  const PsvVan({
+    required this.id,
+    required this.plate,
+    required this.line,
+    this.label,
+    this.routeId,
+    this.direction,
+    required this.at,
+    this.speedKmh,
+    this.rating,
+    this.ratingCount = 0,
+    this.awayM,
+  });
+
+  final String id;
+  final String plate;
+
+  /// "ZR 11"
+  final String line;
+
+  /// The name painted on the van, if it has one.
+  final String? label;
+
+  /// The direction of its route it is travelling (null until it has moved).
+  final String? routeId;
+  final String? direction;
+  final LatLngPoint at;
+  final double? speedKmh;
+  final double? rating;
+  final int ratingCount;
+
+  /// How far it is from the rider, when the rider's position was sent.
+  final int? awayM;
+
+  /// "4.5 ★ (12)" or "No ratings yet"
+  String get ratingLabel => ratingCount == 0 || rating == null ? 'No ratings yet' : '${rating!.toStringAsFixed(1)} ★ ($ratingCount)';
+
+  factory PsvVan.fromJson(Map<String, dynamic> j) => PsvVan(
+        id: '${j['id']}',
+        plate: '${j['plate'] ?? ''}',
+        line: '${j['line'] ?? ''}',
+        label: j['label'] as String?,
+        routeId: j['route'] as String?,
+        direction: j['direction'] as String?,
+        at: LatLngPoint(_d(j['lat']), _d(j['lng'])),
+        speedKmh: (j['speed_kmh'] as num?)?.toDouble(),
+        rating: (j['rating'] as num?)?.toDouble(),
+        ratingCount: _i(j['rating_count']),
+        awayM: j['away_m'] is num ? _i(j['away_m']) : null,
+      );
+}
+
+/// The van coming to the rider's boarding point, in a journey suggestion.
+class PsvLiveVan {
+  const PsvLiveVan({required this.van, required this.awayM, required this.etaMinutes});
+
+  final PsvVan van;
+  final int awayM;
+  final int etaMinutes;
+
+  factory PsvLiveVan.fromJson(Map<String, dynamic> j) => PsvLiveVan(van: PsvVan.fromJson(_m(j['van'])), awayM: _i(j['away_m']), etaMinutes: _i(j['eta_minutes']));
 }

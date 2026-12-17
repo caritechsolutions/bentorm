@@ -15,10 +15,13 @@ typedef PsvMapPin = ({LatLngPoint at, String title, double hue});
 
 /// Map for bus and van journeys: route lines (walks dashed), boarding and getting-off pins. Fits everything in view.
 class PsvMap extends StatefulWidget {
-  const PsvMap({super.key, this.lines = const [], this.pins = const [], this.bottomPadding = 0});
+  const PsvMap({super.key, this.lines = const [], this.pins = const [], this.vans = const [], this.bottomPadding = 0});
 
   final List<PsvMapLine> lines;
   final List<PsvMapPin> pins;
+
+  /// Vans on the road now. They move, so the map is not re-framed around them.
+  final List<PsvMapPin> vans;
   final double bottomPadding;
 
   @override
@@ -84,6 +87,14 @@ class _PsvMapState extends State<PsvMap> {
             position: LatLng(widget.pins[i].at.lat, widget.pins[i].at.lng),
             icon: BitmapDescriptor.defaultMarkerWithHue(widget.pins[i].hue),
             infoWindow: InfoWindow(title: widget.pins[i].title),
+          ),
+        for (var i = 0; i < widget.vans.length; i++)
+          Marker(
+            markerId: MarkerId('van$i'),
+            position: LatLng(widget.vans[i].at.lat, widget.vans[i].at.lng),
+            icon: BitmapDescriptor.defaultMarkerWithHue(widget.vans[i].hue),
+            infoWindow: InfoWindow(title: widget.vans[i].title),
+            zIndex: 5.0,
           ),
       },
       style: mapStyle,

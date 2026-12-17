@@ -79,6 +79,24 @@ class RiderApi extends AuthApi {
 
   Future<PsvRouteInfo> psvRoute(String id) async => PsvRouteInfo.fromJson(await client.get('/psv/routes/$id') as Map<String, dynamic>);
 
+  /// Vans on the road now: on one route ([route]), and/or nearest first from [near] (only those within [within] m).
+  Future<({List<PsvVan> vans, int rateWithinM})> psvVans({String? route, LatLngPoint? near, int? within}) async {
+    final r = await client.get('/psv/vans', query: {
+      if (route != null) 'route': route,
+      if (near != null) ...{'lat': '${near.lat}', 'lng': '${near.lng}'},
+      if (within != null) 'within': '$within',
+    }) as Map<String, dynamic>;
+    return (
+      vans: ((r['vans'] as List?) ?? const []).whereType<Map>().map((v) => PsvVan.fromJson(v.cast<String, dynamic>())).toList(),
+      rateWithinM: (r['rate_within_m'] as num?)?.toInt() ?? 200,
+    );
+  }
+
+  /// Rate a van the rider is at or in ([at] is where the rider is).
+  Future<void> ratePsvVan(String vanId, int score, {String? comment, required LatLngPoint at}) async {
+    await client.post('/psv/vans/$vanId/rate', {'score': score, if (comment != null && comment.isNotEmpty) 'comment': comment, 'lat': at.lat, 'lng': at.lng});
+  }
+
   Future<Estimate> estimate(Place pickup, Place dropoff,
           {int passengers = 1, int luggage = 0, List<Place> stops = const [], DateTime? scheduledAt, String? promoCode, bool useCredit = false}) async =>
       Estimate.fromJson(await client.post('/fares/estimate', {

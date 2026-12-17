@@ -9,6 +9,7 @@ import '../../state/scope.dart';
 import '../../widgets/psv_map.dart';
 import '../search_screen.dart';
 import 'psv_routes_screen.dart';
+import 'psv_vans.dart';
 
 /// Bus & van: "how do I get there?" — the rider picks a destination and gets the routes to take, with the walk at
 /// each end, the fare, and what a taxi would cost for the same trip. Pops with a [Place] when the rider chooses
@@ -123,6 +124,18 @@ class _PsvScreenState extends State<PsvScreen> {
         const SizedBox(height: 16),
         if (_to == null)
           const Text('Tell us where you\'re going and we\'ll show which bus or van to catch.', style: TextStyle(color: Colors.black54)),
+        if (_to == null && AppScope.of(context).config.on('psv.vans'))
+          Card(
+            margin: const EdgeInsets.only(top: 16),
+            child: ListTile(
+              key: const Key('psv-rate-van'),
+              leading: const Icon(Icons.star_outline, color: Brand.charcoal),
+              title: const Text('In a van now? Rate it'),
+              subtitle: const Text('For vans that are on Ride Coop.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => rateVanNearMe(context),
+            ),
+          ),
         if (_loading) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
         if (_error != null) ...[
           Text(_error!, key: const Key('psv-error'), style: const TextStyle(color: Brand.red)),
@@ -247,7 +260,19 @@ class _OptionCard extends StatelessWidget {
               '${money(option.fare, option.currency)} · walk ${option.walkM} m${option.transfers > 0 ? ' · 1 change' : ''}',
               style: const TextStyle(color: Colors.black54),
             ),
-            if (option.running && rides.first.departsAt != null)
+            if (rides.first.live != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(children: [
+                  const Icon(Icons.airport_shuttle, size: 18, color: Brand.blue),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text('${rides.first.live!.van.plate} is on its way · about ${rides.first.live!.etaMinutes} min',
+                        style: const TextStyle(fontWeight: FontWeight.w600, color: Brand.blue)),
+                  ),
+                ]),
+              )
+            else if (option.running && rides.first.departsAt != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text('Due at ${rides.first.departsAt} · in about ${rides.first.waitMinutes} min',
@@ -271,7 +296,7 @@ class _OptionCard extends StatelessWidget {
 }
 
 /// One suggestion in full: the map and the steps. Pops with true when the rider chooses the taxi instead.
-class PsvTripScreen extends StatelessWidget {
+class PsvTripScreen extends StatefulWidget {
   const PsvTripScreen({super.key, required this.option, required this.from, required this.to, this.taxiFare, this.taxiCurrency = 'BBD'});
 
   final PsvOption option;
@@ -280,10 +305,47 @@ class PsvTripScreen extends StatelessWidget {
   final double? taxiFare;
   final String taxiCurrency;
 
+  @override
+  State<PsvTripScreen> createState() => _PsvTripScreenState();
+}
+
+class _PsvTripScreenState extends State<PsvTripScreen> {
   static const _walkGrey = Color(0xFF6B7280);
+
+  PsvOption get option => widget.option;
+  Place get to => widget.to;
+  double? get taxiFare => widget.taxiFare;
+  String get taxiCurrency => widget.taxiCurrency;
+
+  VanPoller? _vans;
+
+  @override
+  void initState() {
+    super.initState();
+    // Vans on the road on the first route to take, moving on the map while the screen is open.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final scope = AppScope.of(context);
+      final first = option.rides.isEmpty ? null : option.rides.first.route;
+      if (first != null && first.operator != 'transport_board' && scope.config.on('psv.vans')) {
+        _vans = VanPoller(scope.api, first.id, () {
+          if (mounted) setState(() {});
+        })
+          ..start();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _vans?.stop();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Only vans going the rider's way.
+    final firstRoute = option.rides.isEmpty ? null : option.rides.first.route?.id;
+    final vans = (_vans?.vans ?? const <PsvVan>[]).where((v) => v.routeId == null || v.routeId == firstRoute).toList();
     final lines = <PsvMapLine>[for (final l in option.legs) (points: l.path, color: l.isRide ? l.route!.color : _walkGrey, dashed: !l.isRide)];
     final pins = <PsvMapPin>[
       for (final l in option.rides) ...[
@@ -295,7 +357,7 @@ class PsvTripScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text('${option.minutes} min · ${money(option.fare, option.currency)}')),
       body: Column(children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.36, child: PsvMap(lines: lines, pins: pins)),
+        SizedBox(height: MediaQuery.of(context).size.height * 0.36, child: PsvMap(lines: lines, pins: pins, vans: vanPins(vans))),
         Expanded(
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), children: [
             if (!option.running)
@@ -351,7 +413,9 @@ class PsvTripScreen extends StatelessWidget {
         ? (r.hailAnywhere ? 'Get on near ${l.board!.name}' : 'Get on at ${l.board!.name}')
         : 'Wait by the road and flag it down';
     final off = l.alight?.name != null ? 'Get off at ${l.alight!.name}' : 'Get off near your destination — tell the driver';
-    final often = l.departsAt != null
+    final often = l.live != null
+        ? '${l.live!.van.plate} is on its way: about ${l.live!.etaMinutes} min (${l.live!.van.ratingLabel})'
+        : l.departsAt != null
         ? (option.running ? 'Due at ${l.departsAt} (wait about ${l.waitMinutes} min)' : 'Next one due at ${l.departsAt}')
         : r.headwayMinutes != null
             ? 'About one every ${r.headwayMinutes} min'

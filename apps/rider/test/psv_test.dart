@@ -93,6 +93,36 @@ Map<String, dynamic> plan({bool running = true}) => {
       'routes_available': 2,
     };
 
+/// A van on the road, as GET /psv/vans and a plan's "live" give it.
+Map<String, dynamic> vanJson({int? away}) => {
+      'id': '01psvvan000000000000000001',
+      'plate': 'ZR123',
+      'label': 'Road Runner',
+      'operator': 'zr',
+      'number': '11',
+      'line': 'ZR 11',
+      'route': '01psvroute0000000000000011',
+      'direction': 'To Oistins',
+      'lat': 13.0972,
+      'lng': -59.6138,
+      'heading': 110,
+      'speed_kmh': 38.0,
+      'offset_m': 120,
+      'age_s': 4,
+      'rating': 4.5,
+      'rating_count': 12,
+      if (away != null) 'away_m': away,
+    };
+
+/// The plan with a van on the road coming to the first suggestion's boarding point.
+Map<String, dynamic> planWithVan() {
+  final p = plan();
+  final ride = ((p['options'] as List).first as Map)['legs'][1] as Map<String, dynamic>;
+  ride['live'] = {'van': vanJson(), 'away_m': 2200, 'eta_minutes': 6};
+  ride['wait_minutes'] = 3;
+  return p;
+}
+
 Future<void> openPsvAndChooseOistins(WidgetTester tester) async {
   await tapKey(tester, 'mode-psv');
   expect(find.text('Bus & van'), findsOneWidget);
@@ -303,6 +333,105 @@ void main() {
     expect(find.text('1:15 pm'), findsOneWidget);
     await tester.tapAt(const Offset(20, 20));
     await settle(tester);
+    await unmount(tester);
+  });
+  // ---------------------------------------------------------------- live vans and rating
+
+  test('a live van and the van coming in a plan parse', () {
+    final v = PsvVan.fromJson(vanJson(away: 40));
+    expect([v.plate, v.line, v.direction, v.routeId, v.at.lat, v.awayM, v.ratingLabel], ['ZR123', 'ZR 11', 'To Oistins', '01psvroute0000000000000011', 13.0972, 40, '4.5 ★ (12)']);
+    expect(PsvVan.fromJson({...vanJson(), 'rating': null, 'rating_count': 0}).ratingLabel, 'No ratings yet');
+    final p = PsvPlan.fromJson(planWithVan());
+    final live = p.options.first.rides.first.live!;
+    expect([live.van.plate, live.awayM, live.etaMinutes], ['ZR123', 2200, 6]);
+    expect(p.options.last.rides.first.live, isNull);
+  });
+
+  testWidgets('a van on the road is named in the suggestion and in the steps', (tester) async {
+    final server = signedInServer()
+      ..on('POST /psv/plan', planWithVan())
+      ..on('POST /fares/estimate', fixture('estimate'))
+      ..on('GET /psv/vans', {
+        'vans': [vanJson()],
+        'rate_within_m': 200,
+      });
+    await pumpApp(tester, server, config: psvOn);
+    await openPsvAndChooseOistins(tester);
+    expect(find.text('ZR123 is on its way · about 6 min'), findsOneWidget);
+
+    await tapKey(tester, 'psv-option-0');
+    expect(find.textContaining('ZR123 is on its way: about 6 min (4.5 ★ (12))'), findsOneWidget);
+    expect(server.calls('GET /psv/vans').first.url.queryParameters['route'], '01psvroute0000000000000011', reason: 'the map follows the vans on the route to take');
+    await unmount(tester);
+  });
+
+  testWidgets('vans on a route are listed, and one can be rated from there', (tester) async {
+    final server = signedInServer()
+      ..on('GET /psv/routes', {
+        'routes': [
+          {...route11(), 'path': [[13.097, -59.615], [13.066, -59.533]], 'stops': 0},
+        ]
+      })
+      ..on('GET /psv/routes/01psvroute0000000000000011', {...route11(), 'path': [[13.097, -59.615], [13.066, -59.533]], 'stops': []})
+      ..on('GET /psv/vans', {
+        'vans': [vanJson(), {...vanJson(), 'id': '01psvvan000000000000000002', 'plate': 'ZR777', 'rating': null, 'rating_count': 0}],
+        'rate_within_m': 200,
+      })
+      ..on('POST /psv/vans/01psvvan000000000000000001/rate', {'rating': 4.6, 'rating_count': 13});
+    await pumpApp(tester, server, config: psvOn);
+    await tapKey(tester, 'mode-psv');
+    await tapKey(tester, 'psv-routes');
+    await tapKey(tester, 'psv-route-01psvroute0000000000000011');
+    expect(find.text('2 vans on the road now'), findsOneWidget);
+    expect(find.text('ZR123 · 4.5 ★ (12)'), findsOneWidget);
+    expect(find.text('ZR777 · No ratings yet'), findsOneWidget);
+
+    await tapKey(tester, 'psv-van-ZR123');
+    expect(find.text('Rate ZR123'), findsOneWidget);
+    expect((tester.widget(find.byKey(const Key('psv-rate-send'))) as FilledButton).onPressed, isNull, reason: 'choose the stars first');
+    await tapKey(tester, 'psv-star-4');
+    await tester.enterText(find.byKey(const Key('psv-rate-comment')), 'Clean van');
+    await tapKey(tester, 'psv-rate-send');
+    final sent = jsonDecode(server.calls('POST /psv/vans/01psvvan000000000000000001/rate').single.body) as Map<String, dynamic>;
+    expect([sent['score'], sent['comment'], sent['lat'], sent['lng']], [4, 'Clean van', 13.0969, -59.6145]);
+    expect(find.text('Thanks — your rating was sent.'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('rate the van you are in: the one at you is offered, and a refusal is explained', (tester) async {
+    final server = signedInServer()
+      ..on('GET /psv/vans', {
+        'vans': [vanJson(away: 35), {...vanJson(away: 640), 'id': '01psvvan000000000000000002', 'plate': 'ZR777'}],
+        'rate_within_m': 200,
+      })
+      ..on('POST /psv/vans/01psvvan000000000000000001/rate', {'message': 'You have already rated this van today.'}, status: 422);
+    await pumpApp(tester, server, config: psvOn);
+    await tapKey(tester, 'mode-psv');
+    await tapKey(tester, 'psv-rate-van');
+    final q = server.calls('GET /psv/vans').single.url.queryParameters;
+    expect([q['lat'], q['lng'], q['within']], ['13.0969', '-59.6145', '1000']);
+    expect(find.text('Rate ZR123'), findsOneWidget, reason: 'only one van is close enough, so no need to choose');
+    await tapKey(tester, 'psv-star-5');
+    await tapKey(tester, 'psv-rate-send');
+    expect(find.text('You have already rated this van today.'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('no van at the rider: says so', (tester) async {
+    final server = signedInServer()..on('GET /psv/vans', {'vans': [vanJson(away: 900)], 'rate_within_m': 200});
+    await pumpApp(tester, server, config: psvOn);
+    await tapKey(tester, 'mode-psv');
+    await tapKey(tester, 'psv-rate-van');
+    expect(find.text('No van found here'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('rating vans is hidden when live vans are switched off', (tester) async {
+    await pumpApp(tester, signedInServer(), config: const {
+      'features': {'psv': true, 'psv.vans': false}
+    });
+    await tapKey(tester, 'mode-psv');
+    expect(find.byKey(const Key('psv-rate-van')), findsNothing);
     await unmount(tester);
   });
 }
