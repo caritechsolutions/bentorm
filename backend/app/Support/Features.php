@@ -37,12 +37,19 @@ final class Features
         'psv.transfer_walk_max_m' => 300,     // furthest walk when changing from one route to another
         'psv.speed_kmh' => 22,                // average speed used when a route has none of its own
         'psv.wait_minutes' => 10,             // wait assumed when a route's frequency isn't known
+        'psv.vans' => true,                   // live vans on the rider's map, and rating them
+        'psv.speed_limit_kmh' => 80,          // a van faster than this raises a speeding alert
+        'psv.off_route_m' => 300,             // a van this far from its route…
+        'psv.off_route_seconds' => 90,        // …for this long raises an off-route alert
+        'psv.rate_within_m' => 200,           // a rider must be this close to a van to rate it
+        'psv.van_fresh_seconds' => 120,       // a van is shown to riders while its last position is this recent
+        'psv.van_quiet_minutes' => 15,        // a van whose phone went quiet this long is taken off duty
     ];
 
     /** What the apps may see (no secrets; amounts are shown to customers anyway). */
     public const PUBLIC = [
         'saved_places', 'scheduled_rides', 'scheduled.min_minutes', 'scheduled.max_days', 'tips', 'tips.window_hours', 'tips.max_amount',
-        'promos', 'referrals', 'referral.referrer_credit', 'referral.referee_credit', 'share_trip', 'sos', 'chat', 'masked_calls', 'support', 'psv',
+        'promos', 'referrals', 'referral.referrer_credit', 'referral.referee_credit', 'share_trip', 'sos', 'chat', 'masked_calls', 'support', 'psv', 'psv.vans', 'psv.rate_within_m',
     ];
 
     public static function on(string $key): bool

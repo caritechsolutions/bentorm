@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PsvRoute;
 use App\Services\Psv\PsvIndex;
 use App\Services\Psv\PsvPlanner;
+use App\Services\Psv\PsvVanService;
 use App\Support\Features;
 use App\Support\PsvGeometry;
 use Illuminate\Http\Request;
@@ -50,6 +51,8 @@ class PsvController extends Controller
         ]);
         $plan = $planner->plan((float) $d['from']['lat'], (float) $d['from']['lng'], (float) $d['to']['lat'], (float) $d['to']['lng']);
 
+        $plan['options'] = $this->withLiveVans($plan['options']);
+
         if ($plan['options'] === []) {
             $plan['message'] = $plan['routes_available'] === 0
                 ? 'Bus and van routes are still being added. Please check again soon.'
@@ -57,5 +60,45 @@ class PsvController extends Controller
         }
 
         return $plan;
+    }
+
+    /**
+     * Where a van is on the road for the first ride of an option, says so: which van, how far, and about how long.
+     * The wait and the total then come from the van's real position instead of the usual wait.
+     */
+    private function withLiveVans(array $options): array
+    {
+        if (! Features::on('psv.vans')) {
+            return $options;
+        }
+        $vans = app(PsvVanService::class);
+        $routes = [];
+        foreach ($options as &$o) {
+            $walked = 0;
+            foreach ($o['legs'] as &$leg) {
+                if ($leg['type'] !== 'ride') {
+                    $walked += ($leg['minutes'] ?? 0) * 60;
+
+                    continue;
+                }
+                $id = $leg['route']['id'];
+                $route = $routes[$id] ??= PsvRoute::query()->where('public_id', $id)->first();
+                $next = $route && isset($leg['board_offset_m']) ? $vans->nextAt($route, (float) $leg['board_offset_m']) : null;
+                // Only a van the rider can still reach by walking to the boarding point.
+                if ($next && $next['eta_s'] >= $walked - 30) {
+                    $wait = (int) max(0, round(($next['eta_s'] - $walked) / 60));
+                    $leg['live'] = ['van' => $next['van'], 'away_m' => $next['away_m'], 'eta_minutes' => (int) max(1, round($next['eta_s'] / 60))];
+                    if (isset($o['minutes'], $leg['wait_minutes'])) {
+                        $o['minutes'] = max(1, $o['minutes'] - $leg['wait_minutes'] + $wait);
+                    }
+                    $leg['wait_minutes'] = $wait;
+                }
+                break; // only the first ride: later ones depend on where this one gets to
+            }
+            unset($leg);
+        }
+        unset($o);
+
+        return $options;
     }
 }

@@ -23,3 +23,5 @@ Schedule::call(fn () => App\Models\TripMessage::query()->where('created_at', '<'
 Schedule::call(fn () => app(App\Services\AutoSurgeService::class)->compute())->everyMinute()->name('surge:auto')->withoutOverlapping();
 // Drivers marked online whose phone went quiet for 10 minutes are set offline (and told by push).
 Schedule::call(fn () => app(App\Services\TripService::class)->expireSilentDrivers())->everyMinute()->name('drivers:expire-silent')->withoutOverlapping();
+// Van tracking: a van whose phone went quiet is taken off duty.
+Schedule::call(fn () => app(App\Services\Psv\PsvVanService::class)->endQuiet())->everyMinute()->name('psv:vans-quiet')->withoutOverlapping();

@@ -58,6 +58,12 @@ class Fleet extends Model
         return $this->hasMany(Vehicle::class);
     }
 
+    /** Vans (ZRs, minibuses) the fleet runs on PSV routes. */
+    public function vans(): HasMany
+    {
+        return $this->hasMany(PsvVan::class);
+    }
+
     public function drivers(): HasMany
     {
         return $this->hasMany(FleetDriver::class);

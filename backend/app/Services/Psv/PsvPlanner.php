@@ -375,6 +375,8 @@ class PsvPlanner
             'route' => self::routeSummary($r),
             'board' => ['lat' => $board['lat'], 'lng' => $board['lng'], 'name' => $board['name']],
             'alight' => ['lat' => $alight['lat'], 'lng' => $alight['lng'], 'name' => $alight['name']],
+            // How far along the route the rider boards — live vans are measured against it.
+            'board_offset_m' => (int) round($board['offset']),
             'distance_m' => (int) round($distance),
             'minutes' => (int) max(1, round($ride / 60)),
             'wait_minutes' => (int) round($wait['s'] / 60),

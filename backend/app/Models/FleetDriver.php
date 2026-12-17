@@ -38,6 +38,12 @@ class FleetDriver extends Model
         return $this->belongsToMany(Vehicle::class, 'fleet_driver_vehicle');
     }
 
+    /** The fleet's vans (ZRs, minibuses) this driver may drive. */
+    public function vans(): BelongsToMany
+    {
+        return $this->belongsToMany(PsvVan::class, 'fleet_driver_psv_van');
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::ACTIVE;

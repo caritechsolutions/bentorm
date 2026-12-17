@@ -92,6 +92,15 @@ class FeatureSettings extends Page
                 $num('psv.speed_kmh', 'Average speed', 'km/h', 'Used for routes that have no speed of their own.'),
                 $num('psv.wait_minutes', 'Usual wait', 'min', 'Used for routes with no "about one every … minutes".'),
             ]),
+            Section::make('Van tracking (ZRs, minibuses)')->columns(2)->schema([
+                $on('psv.vans', 'Live vans in the rider app', 'Riders see vans that are on the road and can rate one when they are near it. Vans come from fleets, under PSV → Vans.'),
+                $num('psv.speed_limit_kmh', 'Speeding alert above', 'km/h', 'The owner and admins are told when a van goes faster than this.'),
+                $num('psv.off_route_m', 'Off-route alert beyond', 'm from the route'),
+                $num('psv.off_route_seconds', 'Off route for longer than', 'seconds', 'Short detours and GPS drift are ignored.'),
+                $num('psv.rate_within_m', 'Rider must be within', 'm of the van to rate it'),
+                $num('psv.van_fresh_seconds', 'Show a van while its position is newer than', 'seconds'),
+                $num('psv.van_quiet_minutes', 'Take a van off duty when its phone is quiet for', 'min'),
+            ]),
             Section::make('Help & pricing')->columns(2)->schema([
                 $on('support', 'Help pages and support tickets in the apps'),
                 $on('auto_surge', 'Automatic surge', 'Per-area limits under Settings → Automatic surge.'),
