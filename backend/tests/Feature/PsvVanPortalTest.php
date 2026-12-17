@@ -164,7 +164,7 @@ class PsvVanPortalTest extends TestCase
         $user = User::query()->where('email', 'demo.fleet@ridecoop.net')->firstOrFail();
         $this->assertSame(['+12465550100', 'rider'], [$user->phone, $user->role->value]);
         $fleet = $user->fleets()->firstOrFail();
-        $this->assertSame(['Demo Vans', 'approved', 'owner'], [$fleet->name, $fleet->status, $fleet->pivot->role]);
+        $this->assertSame(['Demo Vans', 'approved', 'owner'], [$fleet->name, $fleet->status->value, $fleet->pivot->role]);
         $this->assertTrue($user->canAccessPanel(Filament::getPanel('fleet')));
         $first = $user->password;
 

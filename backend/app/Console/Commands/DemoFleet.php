@@ -57,7 +57,7 @@ class DemoFleet extends Command
             $fleet = Fleet::query()->create(['name' => (string) $this->option('fleet'), 'phone' => $phone, 'email' => $email, 'service_area_id' => $area->id]);
             $fleet->users()->attach($user->id, ['role' => 'owner']);
         }
-        if ($fleet->status !== 'approved') {
+        if (! $fleet->isApproved()) {
             $fleet->forceFill(['status' => 'approved', 'approved_at' => now()])->save();
         }
 
