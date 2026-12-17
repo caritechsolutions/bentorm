@@ -7,8 +7,8 @@ import '../api/models.dart';
 
 typedef Fix = ({double lat, double lng, double? heading, double? speed});
 
-/// One GPS reading from the background stream, for the route learner.
-typedef TimedFix = ({double lat, double lng, double accuracy, DateTime at});
+/// One GPS reading from the background stream (route learner, van duty). Speed is in metres a second.
+typedef TimedFix = ({double lat, double lng, double accuracy, DateTime at, double? speed, double? heading});
 
 /// Device location. Returns null when unavailable or refused.
 class LocationService {
@@ -47,7 +47,15 @@ class LocationService {
           : const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 0);
       _stream = Geolocator.getPositionStream(locationSettings: settings).listen((p) {
         _last = p;
-        _fixes.add((lat: p.latitude, lng: p.longitude, accuracy: p.accuracy, at: p.timestamp));
+        _fixes.add((
+          lat: p.latitude,
+          lng: p.longitude,
+          accuracy: p.accuracy,
+          at: p.timestamp,
+          // The phone reports 0 accuracy when it has no speed or heading of its own.
+          speed: p.speedAccuracy > 0 || p.speed > 0 ? p.speed : null,
+          heading: p.headingAccuracy > 0 || p.heading > 0 ? p.heading : null,
+        ));
       }, onError: (Object _) {});
     } catch (_) {
       _stream = null;
@@ -101,9 +109,9 @@ class FixedLocationService extends LocationService {
   Future<void> stopBackground() async => _running = false;
 
   /// Feeds a reading into [fixes], as the phone's GPS would.
-  void emit(double lat, double lng, {double accuracy = 5, DateTime? at}) {
+  void emit(double lat, double lng, {double accuracy = 5, DateTime? at, double? speed, double? heading}) {
     point = LatLngPoint(lat, lng);
-    _fixes.add((lat: lat, lng: lng, accuracy: accuracy, at: at ?? DateTime.now()));
+    _fixes.add((lat: lat, lng: lng, accuracy: accuracy, at: at ?? DateTime.now(), speed: speed, heading: heading));
   }
 
   @override

@@ -13,6 +13,7 @@ import 'account_screen.dart';
 import 'earnings_screen.dart';
 import 'history_screen.dart';
 import 'route_learner_screen.dart';
+import 'van_duty_screen.dart';
 import 'trip_screen.dart';
 import 'vehicles_screen.dart';
 
@@ -28,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _started = false;
   bool _tripOpen = false;
   LearnerStatus? _learner;
+  VanDutyStatus? _vans;
   late DriverEngine _engine;
 
   @override
@@ -39,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _engine.addListener(_onEngine);
       WidgetsBinding.instance.addPostFrameCallback((_) => _engine.load());
       _loadLearner();
+      _loadVans(open: true);
     }
   }
 
@@ -76,6 +79,26 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Van duty: the menu entry appears for drivers a fleet has given a van. A duty still running (the app was
+  /// closed on the road) opens straight away so the van keeps showing.
+  Future<void> _loadVans({bool open = false}) async {
+    try {
+      final status = await AppScope.of(context).api.vanDutyStatus();
+      if (!mounted) return;
+      setState(() => _vans = status.enabled ? status : null);
+      if (open && status.duty != null) _openVans();
+    } on ApiException {
+      // Not available: the menu simply doesn't show it.
+    }
+  }
+
+  Future<void> _openVans() async {
+    final status = _vans;
+    if (status == null) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => VanDutyScreen(status: status)));
+    if (mounted) _loadVans();
+  }
+
   Future<void> _openLearner() async {
     final status = _learner;
     if (status == null) return;
@@ -100,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final e = _engine;
         return Scaffold(
-          drawer: _Menu(onAccount: _openAccount, onVehicles: _openVehicles, onLearner: _learner == null ? null : _openLearner),
+          drawer: _Menu(onAccount: _openAccount, onVehicles: _openVehicles, onLearner: _learner == null ? null : _openLearner, onVans: _vans == null ? null : _openVans),
           body: Stack(children: [
             Positioned.fill(
               child: DriverMap(me: e.position, center: e.position ?? const LatLngPoint(AppConfig.defaultLat, AppConfig.defaultLng), bottomPadding: 260),
@@ -483,12 +506,15 @@ class _InviteCardState extends State<_InviteCard> {
 }
 
 class _Menu extends StatelessWidget {
-  const _Menu({required this.onAccount, required this.onVehicles, this.onLearner});
+  const _Menu({required this.onAccount, required this.onVehicles, this.onLearner, this.onVans});
   final VoidCallback onAccount;
   final VoidCallback onVehicles;
 
   /// Null hides "Route learner" (most drivers).
   final VoidCallback? onLearner;
+
+  /// Null hides "Van duty" (drivers no fleet has given a van).
+  final VoidCallback? onVans;
 
   @override
   Widget build(BuildContext context) {
@@ -560,6 +586,17 @@ class _Menu extends StatelessWidget {
             title: const Text('Statement & payouts'),
             onTap: () => _page(context, 'statement'),
           ),
+          if (onVans != null)
+            ListTile(
+              key: const Key('drawer-vans'),
+              leading: const Icon(Icons.airport_shuttle_outlined),
+              title: const Text('Van duty'),
+              subtitle: const Text('Go on duty in a ZR or minibus'),
+              onTap: () {
+                Navigator.pop(context);
+                onVans!();
+              },
+            ),
           if (onLearner != null)
             ListTile(
               key: const Key('drawer-learner'),

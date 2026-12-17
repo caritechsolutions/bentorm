@@ -18,6 +18,19 @@ class DriverApi extends AuthApi {
     await client.delete('/devices', {'token': token});
   }
 
+  // ---------------------------------------------------------------- van duty (drivers a fleet has given a van)
+  Future<VanDutyStatus> vanDutyStatus() async => VanDutyStatus.fromJson(_map(await client.get('/psv/duty')));
+
+  Future<VanDutyInfo> startVanDuty(String vanId) async =>
+      VanDutyInfo.fromJson((_map(await client.post('/psv/duty', {'van': vanId}))['duty'] as Map).cast<String, dynamic>());
+
+  Future<VanDutyInfo> sendVanDutyPoints(List<Map<String, dynamic>> points) async =>
+      VanDutyInfo.fromJson((_map(await client.post('/psv/duty/points', {'points': points}))['duty'] as Map).cast<String, dynamic>());
+
+  Future<void> endVanDuty() async {
+    await client.post('/psv/duty/end');
+  }
+
   // ---------------------------------------------------------------- route learner (PSV route mappers only)
   Future<LearnerStatus> learnerStatus() async => LearnerStatus.fromJson(_map(await client.get('/psv/learner')));
 
