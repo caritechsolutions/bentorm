@@ -266,6 +266,31 @@ class PsvVanService
         return $rows;
     }
 
+    /**
+     * Every van of a fleet for the portal's live map, in the shape of its cars: who is out in it and where.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function fleetLive(Fleet $fleet): array
+    {
+        $out = [];
+        foreach ($fleet->vans()->with(['duty.driver', 'duty.route'])->orderBy('plate')->get() as $v) {
+            $d = $v->duty;
+            $out[] = ['id' => 'van-'.$v->id, 'plate' => $v->plate, 'car' => $v->line(), 'driver' => $d?->driver?->name, 'phone' => $d?->driver?->phone,
+                'state' => $d ? 'idle' : 'offline', 'lat' => $d?->lat, 'lng' => $d?->lng, 'heading' => $d?->heading,
+                'note' => $d ? trim(($d->driver?->name ?? 'On duty').' · '.($d->route?->direction ?? 'on duty').($d->speed_kmh !== null ? ' · '.round($d->speed_kmh).' km/h' : '')) : 'Not on the road'];
+        }
+
+        return $out;
+    }
+
+    /** Every van on duty, with its driver, for the admin live map. */
+    public function adminLive(): array
+    {
+        return PsvDuty::query()->running()->whereNotNull('lat')->with(['van.fleet', 'route', 'driver'])->limit(500)->get()
+            ->map(fn (PsvDuty $d) => self::row($d) + ['driver' => $d->driver?->name, 'phone' => $d->driver?->phone, 'fleet' => $d->van->fleet?->name])->all();
+    }
+
     /** One van as the rider app sees it (no driver details). */
     public static function row(PsvDuty $d): array
     {

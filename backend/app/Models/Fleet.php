@@ -64,6 +64,11 @@ class Fleet extends Model
         return $this->hasMany(PsvVan::class);
     }
 
+    public function vanAlerts(): HasMany
+    {
+        return $this->hasMany(PsvAlert::class);
+    }
+
     public function drivers(): HasMany
     {
         return $this->hasMany(FleetDriver::class);

@@ -50,20 +50,26 @@ class DriverResource extends Resource
         return self::fleet()->vehicles()->orderBy('plate')->get()->mapWithKeys(fn ($v) => [$v->id => "{$v->plate} · {$v->make} {$v->model}"])->all();
     }
 
+    /** @return array<int, string> van id => "PLATE · ZR 11" */
+    public static function vanOptions(): array
+    {
+        return self::fleet()->vans()->orderBy('plate')->get()->mapWithKeys(fn ($v) => [$v->id => "{$v->plate} · {$v->line()}"])->all();
+    }
+
     public static function table(Table $table): Table
     {
         $held = self::fleet()->cashHeld();
         $driving = collect(app(FleetService::class)->onTheRoad(self::fleet()))->mapWithKeys(fn ($u, $vid) => [$u->id => $vid])->all();
 
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['driver', 'vehicles'])->orderByRaw("case status when 'active' then 0 when 'invited' then 1 else 2 end")->orderBy('id'))
+            ->modifyQueryUsing(fn ($query) => $query->with(['driver', 'vehicles', 'vans'])->orderByRaw("case status when 'active' then 0 when 'invited' then 1 else 2 end")->orderBy('id'))
             ->columns([
                 TextColumn::make('name')->label('Driver')->weight('medium')->state(fn (FleetDriver $r) => $r->displayName())
                     ->description(fn (FleetDriver $r) => $r->phone)->searchable(['name', 'phone']),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => match ($state) { 'invited' => 'Invited — waiting', 'active' => 'Active', 'declined' => 'Declined', 'removed' => 'Removed', default => $state })
                     ->color(fn ($state) => match ($state) { 'active' => 'success', 'invited' => 'warning', default => 'gray' }),
-                TextColumn::make('cars')->label('May drive')->state(fn (FleetDriver $r) => $r->vehicles->pluck('plate')->join(', ') ?: '—')->wrap(),
+                TextColumn::make('cars')->label('May drive')->state(fn (FleetDriver $r) => $r->vehicles->pluck('plate')->merge($r->vans->pluck('plate'))->join(', ') ?: '—')->wrap(),
                 TextColumn::make('driving')->label('Driving now')->state(function (FleetDriver $r) use ($driving) {
                     $vid = $r->driver_id ? ($driving[$r->driver_id] ?? null) : null;
 
@@ -86,13 +92,24 @@ class DriverResource extends Resource
                         app(FleetService::class)->setVehicles($r, $data['vehicles'] ?? []);
                         Notification::make()->title('Saved')->success()->send();
                     }),
+                Action::make('vans')->label('Vans')->icon(Heroicon::OutlinedMapPin)->color('gray')
+                    ->visible(fn (FleetDriver $r) => in_array($r->status, [FleetDriver::ACTIVE, FleetDriver::INVITED], true) && self::vanOptions() !== [])
+                    ->modalHeading(fn (FleetDriver $r) => 'Vans '.$r->displayName().' may drive')
+                    ->modalDescription('Taking away the van they are out in takes them off duty at once.')
+                    ->fillForm(fn (FleetDriver $r) => ['vans' => $r->vans->pluck('id')->all()])
+                    ->schema([CheckboxList::make('vans')->label('Vans')->options(fn () => self::vanOptions())->columns(2)])
+                    ->action(function (FleetDriver $r, array $data) {
+                        app(\App\Services\Psv\PsvVanService::class)->setVans($r, $data['vans'] ?? []);
+                        Notification::make()->title('Saved')->success()->send();
+                    }),
                 Action::make('remove')->label(fn (FleetDriver $r) => $r->status === FleetDriver::INVITED ? 'Withdraw invitation' : 'Remove')
                     ->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                     ->visible(fn (FleetDriver $r) => in_array($r->status, [FleetDriver::ACTIVE, FleetDriver::INVITED], true))
                     ->requiresConfirmation()
                     ->modalHeading(fn (FleetDriver $r) => 'Remove '.$r->displayName().'?')
-                    ->modalDescription('They lose access to all your cars now. If they are on a trip, they finish it and then go offline.')
+                    ->modalDescription('They lose access to all your cars and vans now. If they are on a trip, they finish it and then go offline.')
                     ->action(function (FleetDriver $r) {
+                        app(\App\Services\Psv\PsvVanService::class)->setVans($r, []);
                         app(FleetService::class)->remove($r);
                         Notification::make()->title('Removed')->success()->send();
                     }),
@@ -107,10 +124,12 @@ class DriverResource extends Resource
                 TextInput::make('phone')->label('Mobile number')->tel()->required(),
                 TextInput::make('name')->label('Name')->maxLength(120)->helperText('So you know who it is before they accept.'),
                 CheckboxList::make('vehicles')->label('Cars they may drive')->options(fn () => self::carOptions())->columns(2),
+                CheckboxList::make('vans')->label('Vans they may drive')->options(fn () => self::vanOptions())->columns(2)->visible(fn () => self::vanOptions() !== []),
             ])
             ->action(function (array $data) {
                 try {
-                    app(FleetService::class)->invite(self::fleet(), (string) $data['phone'], $data['name'] ?? null, $data['vehicles'] ?? [], Filament::auth()->user());
+                    $invited = app(FleetService::class)->invite(self::fleet(), (string) $data['phone'], $data['name'] ?? null, $data['vehicles'] ?? [], Filament::auth()->user());
+                    app(\App\Services\Psv\PsvVanService::class)->setVans($invited, $data['vans'] ?? []);
                 } catch (ValidationException $e) {
                     throw ValidationException::withMessages(['mountedActions.0.data.phone' => collect($e->errors())->flatten()->first()]);
                 }

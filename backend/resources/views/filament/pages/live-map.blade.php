@@ -15,6 +15,7 @@
                 <div class="mt-2 flex gap-3 text-xs">
                     <span><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#16a34a"></span> available <b x-text="drivers.filter(d => d.state !== 'busy').length"></b></span>
                     <span><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#2563eb"></span> on a trip <b x-text="drivers.filter(d => d.state === 'busy').length"></b></span>
+                    <span><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#ea580c"></span> vans <b x-text="vans.length"></b></span>
                 </div>
             </div>
             <div class="rounded-xl border border-gray-200 dark:border-white/10 p-4 bg-white dark:bg-gray-900">
@@ -41,7 +42,7 @@
     <script>
     window.bentormLiveMap = window.bentormLiveMap || function (endpoint, tripsUrl) {
         return {
-            endpoint, tripsUrl, drivers: [], trips: [], updated: '—', ready: null, map: null, markers: {}, pins: null,
+            endpoint, tripsUrl, drivers: [], trips: [], vans: [], updated: '—', ready: null, map: null, markers: {}, pins: null,
             boot(el) {
                 let tries = 0;
                 const start = () => {
@@ -59,7 +60,7 @@
             async poll() {
                 try {
                     const r = await fetch(this.endpoint, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-                    if (r.ok) { const d = await r.json(); this.drivers = d.drivers; this.trips = d.trips; this.updated = new Date().toLocaleTimeString(); this.draw(); }
+                    if (r.ok) { const d = await r.json(); this.drivers = d.drivers; this.trips = d.trips; this.vans = d.vans || []; this.updated = new Date().toLocaleTimeString(); this.draw(); }
                 } catch (e) {}
                 setTimeout(() => this.poll(), 5000);
             },
@@ -74,6 +75,17 @@
                         this.markers[d.driver_id].setLatLng([d.lat, d.lng]).setStyle({ color, fillColor: color }).setPopupContent(label);
                     } else {
                         this.markers[d.driver_id] = L.circleMarker([d.lat, d.lng], { radius: 8, color, fillColor: color, fillOpacity: 0.85, weight: 2 }).bindPopup(label).addTo(this.map);
+                    }
+                });
+                // Vans on duty (ZRs, minibuses): orange, labelled with the route.
+                this.vans.forEach(v => {
+                    const key = 'van-' + v.id; seen[key] = true;
+                    const label = `<b>${v.line} · ${v.plate}</b><br>${v.direction || ''}<br>${v.driver || ''}${v.phone ? ' · ' + v.phone : ''}<br>${v.fleet || ''}${v.speed_kmh !== null ? '<br>' + Math.round(v.speed_kmh) + ' km/h' : ''}`;
+                    if (this.markers[key]) {
+                        this.markers[key].setLatLng([v.lat, v.lng]).setPopupContent(label);
+                    } else {
+                        this.markers[key] = L.circleMarker([v.lat, v.lng], { radius: 8, color: '#ea580c', fillColor: '#ea580c', fillOpacity: 0.85, weight: 2 })
+                            .bindPopup(label).bindTooltip(v.line, { permanent: true, direction: 'top', offset: [0, -8] }).addTo(this.map);
                     }
                 });
                 Object.keys(this.markers).forEach(id => { if (!seen[id]) { this.map.removeLayer(this.markers[id]); delete this.markers[id]; } });

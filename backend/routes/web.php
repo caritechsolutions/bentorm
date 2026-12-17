@@ -82,7 +82,10 @@ Route::middleware(['web', 'auth'])->get('/store-alerts/{store:slug}', function (
 Route::middleware(['web', 'auth'])->get('/fleet-live/{fleet:slug}', function (App\Models\Fleet $fleet) {
     abort_unless(auth()->user()?->canAccessTenant($fleet), 403);
 
-    return response()->json(['cars' => app(App\Services\FleetService::class)->live($fleet), 'today' => app(App\Services\FleetService::class)->today($fleet)]);
+    // The fleet's vans (ZRs, minibuses) are listed with its cars.
+    $cars = array_merge(app(App\Services\FleetService::class)->live($fleet), app(App\Services\Psv\PsvVanService::class)->fleetLive($fleet));
+
+    return response()->json(['cars' => $cars, 'today' => app(App\Services\FleetService::class)->today($fleet)]);
 })->name('fleet.live');
 
 // Live map data for the admin panel (session auth).
@@ -105,5 +108,5 @@ Route::middleware(['web', 'auth'])->get('/admin-live.json', function (App\Servic
         ->map(fn ($t) => ['id' => $t->public_id, 'status' => $t->status->value, 'rider' => $t->rider?->name, 'driver' => $t->driver?->name,
             'pickup' => ['lat' => $t->pickup_lat, 'lng' => $t->pickup_lng], 'dropoff' => ['lat' => $t->dropoff_lat, 'lng' => $t->dropoff_lng]]);
 
-    return response()->json(['drivers' => $drivers, 'trips' => $trips]);
+    return response()->json(['drivers' => $drivers, 'trips' => $trips, 'vans' => app(App\Services\Psv\PsvVanService::class)->adminLive()]);
 })->name('admin.live');

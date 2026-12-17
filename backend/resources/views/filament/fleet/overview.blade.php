@@ -15,7 +15,7 @@
     >
         <div style="grid-column:1/-1;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
             <x-filament::section>
-                <div style="opacity:.7;font-size:13px">Cars on the road</div>
+                <div style="opacity:.7;font-size:13px">On the road</div>
                 <div style="font-size:28px;font-weight:700" x-text="cars.filter(c => c.state !== 'offline').length + ' of ' + cars.length"></div>
             </x-filament::section>
             <x-filament::section>
@@ -31,15 +31,15 @@
             <div x-ref="map" style="height:60vh;min-height:360px;width:100%;position:relative;z-index:0;isolation:isolate"></div>
         </div>
         <x-filament::section>
-            <x-slot name="heading">Your cars</x-slot>
-            <template x-if="cars.length === 0"><div style="opacity:.7">No cars yet.</div></template>
+            <x-slot name="heading">Your cars and vans</x-slot>
+            <template x-if="cars.length === 0"><div style="opacity:.7">No cars or vans yet.</div></template>
             <ul style="display:grid;gap:10px">
                 <template x-for="c in cars" :key="c.id">
                     <li style="display:flex;gap:10px;align-items:flex-start">
                         <span :style="'margin-top:5px;width:10px;height:10px;border-radius:50%;flex:none;background:' + color(c.state)"></span>
                         <div>
                             <b x-text="c.plate"></b> <span style="opacity:.7" x-text="c.car"></span>
-                            <div style="font-size:13px;opacity:.8" x-text="c.driver ? (c.driver + (c.state === 'busy' ? ' · on a trip' : ' · available')) : 'Not on the road'"></div>
+                            <div style="font-size:13px;opacity:.8" x-text="c.note || (c.driver ? (c.driver + (c.state === 'busy' ? ' · on a trip' : ' · available')) : 'Not on the road')"></div>
                         </div>
                     </li>
                 </template>
