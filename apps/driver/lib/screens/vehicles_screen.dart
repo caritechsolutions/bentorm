@@ -71,7 +71,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
 
   Future<void> _open(Widget screen) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-    await _load();
+    if (mounted) await _load();
   }
 
   @override
@@ -123,10 +123,10 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
           Row(children: [
             const Icon(Icons.airport_shuttle, color: Brand.charcoal),
             const SizedBox(width: 10),
-            Expanded(child: Text('${v.plate} · ${v.line}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
-            if ((v.fleet ?? '').isNotEmpty) Chip(avatar: const Icon(Icons.apartment, size: 16), label: Text(v.fleet!), visualDensity: VisualDensity.compact),
+            Expanded(child: Text('${v.plate} · ${v.line}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
           ]),
           if ((v.routeName ?? '').isNotEmpty) Text(v.routeName!, style: const TextStyle(color: Colors.black54)),
+          if ((v.fleet ?? '').isNotEmpty) Text(v.fleet!, key: Key('van-card-fleet-${v.plate}'), style: const TextStyle(color: Colors.black54, fontSize: 13)),
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(v.blocked ?? 'A van. Go on duty in it under Van duty.', style: TextStyle(color: v.blocked == null ? Colors.black54 : Brand.red, fontSize: 13)),
