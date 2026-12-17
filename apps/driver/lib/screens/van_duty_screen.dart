@@ -24,6 +24,7 @@ class VanDutyScreen extends StatefulWidget {
 class _VanDutyScreenState extends State<VanDutyScreen> {
   VanDuty? _duty;
   late List<VanInfo> _vans = widget.status.vans;
+  String? _note;
 
   VanDuty get duty => _duty!;
 
@@ -59,7 +60,12 @@ class _VanDutyScreenState extends State<VanDutyScreen> {
     (on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((Object _) {});
   }
 
+  /// While on duty, messages show in the panel (a pop-up bar would cover the button); otherwise in a pop-up bar.
   void _snack(String message) {
+    if (_duty?.active ?? false) {
+      setState(() => _note = message);
+      return;
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -109,6 +115,7 @@ class _VanDutyScreenState extends State<VanDutyScreen> {
     if (!mounted) return;
     if (ok) {
       _awake(false);
+      setState(() => _note = null);
       _reload();
     } else {
       _snack(duty.error ?? 'Could not go off duty. Check your connection and try again.');
@@ -217,6 +224,11 @@ class _VanDutyScreenState extends State<VanDutyScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(duty.error!, key: const Key('van-error'), textAlign: TextAlign.center, style: const TextStyle(color: Brand.red, fontSize: 13)),
+              )
+            else if (_note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(_note!, key: const Key('van-note'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
               ),
             const SizedBox(height: 10),
             OutlinedButton(key: const Key('van-off'), onPressed: duty.busy ? null : _end, child: const Text('Go off duty')),
