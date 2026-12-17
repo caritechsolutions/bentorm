@@ -37,6 +37,9 @@ class PortalHostsTest extends TestCase
         $this->get('https://fleet.ridecoop.net/fleet/login')->assertOk();
         $this->get('https://newadmin.ridecoop.net/admin/login')->assertOk();
         $this->get('https://fleet.ridecoop.net/')->assertRedirect('/fleet');
+        $this->get('https://newadmin.ridecoop.net/')->assertRedirect('/admin');
+        $this->get('http://192.168.110.104:8082/')->assertRedirect('/admin');
+        $this->get('http://192.168.110.104:8080/')->assertOk()->assertJsonPath('service', 'bentorm-api');
         // The server's own address (LAN) still opens everything.
         $this->get('http://192.168.110.104:8082/admin/login')->assertOk();
         $this->get('http://192.168.110.104:8082/fleet/login')->assertOk();

@@ -9,7 +9,8 @@ Route::get('/', fn () => match (request()->getHost()) {
     config('bentorm.store_host') => redirect('/store'),
     config('bentorm.fleet_host') => redirect('/fleet'),
     config('bentorm.support_host') => redirect('/app/help'),
-    default => response()->json(['service' => 'bentorm-api', 'health' => '/api/v1/health']),
+    // The portals' own port on the server's address (LAN, no hostname): the admin panel.
+    default => request()->getPort() === 8082 ? redirect('/admin') : response()->json(['service' => 'bentorm-api', 'health' => '/api/v1/health']),
 });
 
 // Terms and Privacy (public; edited in admin → Settings → Legal pages)
