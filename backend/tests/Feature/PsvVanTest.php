@@ -318,7 +318,7 @@ class PsvVanTest extends TestCase
 
         // It leaves the route: every reading is kept from then on.
         $on = $this->at(0.31);
-        foreach ([0.003, 0.006, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009] as $north) {
+        foreach ([0.005, 0.007, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009] as $north) {
             $this->ping($mark, [$on[0] + $north, $on[1]], ['speed' => 8.0])->assertOk();
             $this->travel(5)->seconds();
         }
