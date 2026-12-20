@@ -69,17 +69,21 @@ class LegalSettings extends Page
     {
         return $schema->components([
             Form::make([EmbeddedSchema::make('form')])->id('form')->livewireSubmitHandler('save')
-                ->footer([Actions::make([
-                    Action::make('save')->label('Save and publish')->submit('save'),
-                    // Puts Ride Coop's standard wording back in both boxes; nothing changes for the public until Save.
-                    Action::make('standard')->label('Load the standard text')->color('gray')->requiresConfirmation()
-                        ->modalDescription('Both boxes are filled with Ride Coop\'s standard Terms and Privacy Policy, replacing what is in them now. Nothing is published until you press Save and publish.')
-                        ->action(function () {
-                            $this->form->fill(['contact_email' => $this->data['contact_email'] ?? null, 'terms' => LegalPages::draft('terms'), 'privacy' => LegalPages::draft('privacy')]);
-                            Notification::make()->title('Standard text loaded. Check it, then Save and publish.')->success()->send();
-                        }),
-                ])]),
+                ->footer([Actions::make([Action::make('save')->label('Save and publish')->submit('save')])]),
         ]);
+    }
+
+    /** Puts Ride Coop's standard wording back in both boxes; nothing changes for the public until Save. */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('standard')->label('Load the standard text')->color('gray')->requiresConfirmation()
+                ->modalDescription('Both boxes are filled with Ride Coop\'s standard Terms and Privacy Policy, replacing what is in them now. Nothing is published until you press Save and publish.')
+                ->action(function () {
+                    $this->form->fill(['contact_email' => $this->data['contact_email'] ?? null, 'terms' => LegalPages::draft('terms'), 'privacy' => LegalPages::draft('privacy')]);
+                    Notification::make()->title('Standard text loaded. Check it, then Save and publish.')->success()->send();
+                }),
+        ];
     }
 
     public function save(): void
