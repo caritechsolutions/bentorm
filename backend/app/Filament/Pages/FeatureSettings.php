@@ -100,6 +100,7 @@ class FeatureSettings extends Page
                 $num('psv.rate_within_m', 'Rider must be within', 'm of the van to rate it'),
                 $num('psv.van_fresh_seconds', 'Show a van while its position is newer than', 'seconds'),
                 $num('psv.van_quiet_minutes', 'Take a van off duty when its phone is quiet for', 'min'),
+                $num('psv.trail_days', 'Keep each van\'s trail for', 'days', 'Where a van went on duty, for reviewing alerts on a map. An alert keeps its own stretch after that.'),
             ]),
             Section::make('Help & pricing')->columns(2)->schema([
                 $on('support', 'Help pages and support tickets in the apps'),

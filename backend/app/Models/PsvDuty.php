@@ -15,7 +15,7 @@ class PsvDuty extends Model
     protected function casts(): array
     {
         return [
-            'started_at' => 'datetime', 'ended_at' => 'datetime', 'located_at' => 'datetime', 'off_route_since' => 'datetime',
+            'started_at' => 'datetime', 'ended_at' => 'datetime', 'located_at' => 'datetime', 'off_route_since' => 'datetime', 'trail_at' => 'datetime',
             'lat' => 'float', 'lng' => 'float', 'speed_kmh' => 'float', 'max_speed_kmh' => 'float',
             'heading' => 'integer', 'offset_m' => 'integer', 'off_line_m' => 'integer', 'distance_m' => 'integer',
         ];

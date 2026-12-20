@@ -16,7 +16,7 @@ class PsvAlert extends Model
 
     protected function casts(): array
     {
-        return ['started_at' => 'datetime', 'ended_at' => 'datetime', 'peak' => 'float', 'threshold' => 'float', 'lat' => 'float', 'lng' => 'float'];
+        return ['started_at' => 'datetime', 'ended_at' => 'datetime', 'peak' => 'float', 'threshold' => 'float', 'lat' => 'float', 'lng' => 'float', 'track' => 'array'];
     }
 
     public function van(): BelongsTo

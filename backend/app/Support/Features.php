@@ -44,6 +44,7 @@ final class Features
         'psv.rate_within_m' => 200,           // a rider must be this close to a van to rate it
         'psv.van_fresh_seconds' => 120,       // a van is shown to riders while its last position is this recent
         'psv.van_quiet_minutes' => 15,        // a van whose phone went quiet this long is taken off duty
+        'psv.trail_days' => 30,               // how long a van's trail is kept (an alert keeps its own stretch for good)
     ];
 
     /** What the apps may see (no secrets; amounts are shown to customers anyway). */

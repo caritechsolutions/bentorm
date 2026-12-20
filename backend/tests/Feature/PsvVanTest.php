@@ -299,4 +299,56 @@ class PsvVanTest extends TestCase
         $this->actingAs($d, 'sanctum')->getJson('/api/v1/psv/duty')->assertJsonCount(1, 'vans')->assertJsonPath('vans.0.plate', 'ZR123')->assertJsonPath('vans.0.blocked', null);
         $this->onDuty($d->fresh())->assertOk();
     }
+
+    public function test_the_vans_trail_is_kept_and_an_alert_shows_its_stretch_on_a_map(): void
+    {
+        Features::put('psv.off_route_m', 300);
+        Features::put('psv.off_route_seconds', 60);
+        $mark = $this->driver();
+        $this->onDuty($mark)->assertOk();
+        $duty = PsvDuty::query()->firstOrFail();
+        $svc = app(PsvVanService::class);
+
+        // On the route, a reading every 5 seconds: the trail keeps one every 10.
+        foreach ([0.300, 0.302, 0.304, 0.306, 0.308] as $share) {
+            $this->ping($mark, $this->at($share), ['speed' => 8.0])->assertOk();
+            $this->travel(5)->seconds();
+        }
+        $this->assertCount(3, $svc->trail($duty));
+
+        // It leaves the route: every reading is kept from then on.
+        $on = $this->at(0.31);
+        foreach ([0.003, 0.006, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009, 0.009] as $north) {
+            $this->ping($mark, [$on[0] + $north, $on[1]], ['speed' => 8.0])->assertOk();
+            $this->travel(5)->seconds();
+        }
+        $alert = PsvAlert::query()->where('type', PsvAlert::OFF_ROUTE)->firstOrFail();
+        $this->ping($mark, $on, ['speed' => 8.0])->assertJsonPath('duty.off_route', false);
+        $this->assertNotNull($alert->fresh()->ended_at);
+        $this->assertCount(3 + 14 + 1, $svc->trail($duty), 'every point while off the route, and the one that brings it back');
+
+        $stretch = $svc->alertTrail($alert->fresh());
+        $this->assertGreaterThanOrEqual(15, count($stretch), 'the alert, with the lead-up to it');
+        $this->assertEqualsWithDelta($on[0], end($stretch)[0], 0.00001);
+        $this->assertSame(8.0 * 3.6, $stretch[0][3]);
+
+        // The owner opens the alert on a map; another fleet's owner and a rider can't; the whole duty is for admins.
+        $url = "/van-alerts/{$alert->id}/map";
+        $this->actingAs($this->owner, 'web')->get($url)->assertOk()->assertSee('Off route · ZR 11 · ZR123')->assertSee('Off the route')->assertSee((string) $stretch[0][2]);
+        $this->actingAs($this->rider, 'web')->get($url)->assertForbidden();
+        $this->actingAs($this->owner, 'web')->get("/van-duties/{$duty->public_id}/map")->assertForbidden();
+        $admin = $this->makeUser('admin');
+        $this->actingAs($admin, 'web')->get($url)->assertOk();
+        $this->actingAs($admin, 'web')->get("/van-duties/{$duty->public_id}/map")->assertOk()->assertSee('South Coast Vans')->assertSee('Top speed');
+
+        // After the days set in App features the trail goes, but the alert keeps its stretch.
+        Features::put('psv.trail_days', 30);
+        $this->travel(29)->days();
+        $this->assertSame(0, $svc->pruneTrails());
+        $this->travel(2)->days();
+        $this->assertSame(18, $svc->pruneTrails());
+        $this->assertCount(0, $svc->trail($duty));
+        $this->assertSame(count($stretch), count($svc->alertTrail($alert->fresh())));
+        $this->actingAs($this->owner, 'web')->get($url)->assertOk()->assertSee((string) $stretch[0][2]);
+    }
 }

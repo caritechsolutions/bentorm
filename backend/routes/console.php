@@ -25,3 +25,5 @@ Schedule::call(fn () => app(App\Services\AutoSurgeService::class)->compute())->e
 Schedule::call(fn () => app(App\Services\TripService::class)->expireSilentDrivers())->everyMinute()->name('drivers:expire-silent')->withoutOverlapping();
 // Van tracking: a van whose phone went quiet is taken off duty.
 Schedule::call(fn () => app(App\Services\Psv\PsvVanService::class)->endQuiet())->everyMinute()->name('psv:vans-quiet')->withoutOverlapping();
+// Van trails older than the days set in App features are deleted; each alert keeps its own stretch.
+Schedule::call(fn () => app(App\Services\Psv\PsvVanService::class)->pruneTrails())->dailyAt('03:20')->name('psv:trails-prune')->withoutOverlapping();

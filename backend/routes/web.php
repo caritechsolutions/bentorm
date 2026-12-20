@@ -111,3 +111,50 @@ Route::middleware(['web', 'auth'])->get('/admin-live.json', function (App\Servic
 
     return response()->json(['drivers' => $drivers, 'trips' => $trips, 'vans' => app(App\Services\Psv\PsvVanService::class)->adminLive()]);
 })->name('admin.live');
+
+// Van alerts and duties on a map: the route, where the van went, and the stretch that raised the alert.
+// An alert: admins, and the members of the fleet the van belongs to. A whole duty: admins only.
+Route::middleware(['web', 'auth'])->get('/van-alerts/{alert}/map', function (App\Models\PsvAlert $alert) {
+    $user = auth()->user();
+    abort_unless($user?->isAdmin() || ($alert->fleet && $user?->canAccessTenant($alert->fleet)), 403);
+    $alert->loadMissing(['van', 'duty', 'driver']);
+    $tz = 'America/Barbados';
+    $speeding = $alert->type === App\Models\PsvAlert::SPEEDING;
+
+    return view('psv.track', [
+        'title' => ($speeding ? 'Speeding' : 'Off route').' · '.$alert->van->title(),
+        'subtitle' => $alert->started_at->timezone($tz)->format('l j F Y'),
+        'facts' => array_filter([
+            'What' => $alert->summary(),
+            'Driver' => $alert->driver?->name,
+            'Began' => $alert->started_at->timezone($tz)->format('g:i:s a'),
+            'Ended' => $alert->ended_at ? $alert->ended_at->timezone($tz)->format('g:i:s a') : 'Still going',
+        ]),
+        'routes' => $alert->van->routes()->map(fn ($r) => $r->path)->values(),
+        'points' => app(App\Services\Psv\PsvVanService::class)->alertTrail($alert),
+        'highlight' => [$alert->started_at->timestamp, ($alert->ended_at ?? now())->timestamp],
+        'highlightLabel' => $speeding ? 'Over the speed limit' : 'Off the route',
+        'at' => $alert->lat ? [$alert->lat, $alert->lng] : null,
+    ]);
+})->name('psv.alert.map');
+
+Route::middleware(['web', 'auth'])->get('/van-duties/{duty}/map', function (App\Models\PsvDuty $duty) {
+    abort_unless(auth()->user()?->isAdmin(), 403);
+    $duty->loadMissing(['van.fleet', 'driver']);
+    $tz = 'America/Barbados';
+
+    return view('psv.track', [
+        'title' => $duty->van->title(),
+        'subtitle' => $duty->started_at->timezone($tz)->format('l j F Y'),
+        'facts' => array_filter([
+            'Driver' => $duty->driver?->name,
+            'Fleet' => $duty->van->fleet?->name,
+            'On duty' => $duty->started_at->timezone($tz)->format('g:i a').' – '.($duty->ended_at ? $duty->ended_at->timezone($tz)->format('g:i a') : 'now'),
+            'Distance' => number_format($duty->distance_m / 1000, 1).' km',
+            'Top speed' => round($duty->max_speed_kmh).' km/h',
+        ]),
+        'routes' => $duty->van->routes()->map(fn ($r) => $r->path)->values(),
+        'points' => app(App\Services\Psv\PsvVanService::class)->trail($duty),
+        'highlight' => null, 'highlightLabel' => null, 'at' => null,
+    ]);
+})->name('psv.duty.map');

@@ -8,6 +8,7 @@ use App\Filament\Fleet\Resources\VanRatings\Pages\ManageVanRatings;
 use App\Filament\Fleet\Resources\Vans\Pages\ManageVans;
 use App\Filament\Pages\FeatureSettings;
 use App\Filament\Resources\PsvAlerts\Pages\ManagePsvAlerts;
+use App\Filament\Resources\PsvDuties\Pages\ManagePsvDuties;
 use App\Filament\Resources\PsvVanRatings\Pages\ManagePsvVanRatings;
 use App\Filament\Resources\PsvVans\Pages\ManagePsvVans;
 use App\Models\Fleet;
@@ -150,6 +151,8 @@ class PsvVanPortalTest extends TestCase
         $this->asAdmin();
         Livewire::test(ManagePsvAlerts::class)->assertSuccessful()->assertCanSeeTableRecords([$alert, $theirAlert])->assertSee('450 m off the route');
         Livewire::test(ManagePsvVanRatings::class)->assertSuccessful()->assertCanSeeTableRecords([$rating, $theirRating]);
+        Livewire::test(ManagePsvDuties::class)->assertSuccessful()->assertCanSeeTableRecords([$duty, $theirDuty])->assertSee('On the road now')->assertSee("/van-duties/{$duty->public_id}/map");
+        Livewire::test(ManagePsvAlerts::class)->assertSee("/van-alerts/{$alert->id}/map");
 
         Livewire::test(FeatureSettings::class)->fillForm(['psv__speed_limit_kmh' => 70, 'psv__rate_within_m' => 150])->call('save')->assertHasNoFormErrors();
         $this->assertSame(70.0, Features::number('psv.speed_limit_kmh'));

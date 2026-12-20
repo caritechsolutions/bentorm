@@ -52,8 +52,8 @@ class VanAlertResource extends Resource
 
                         return $secs < 90 ? "{$secs} s" : round($secs / 60).' min';
                     }),
-                TextColumn::make('lat')->label('Where')->formatStateUsing(fn ($s, PsvAlert $r) => $r->lat ? 'Map' : null)->placeholder('—')
-                    ->url(fn (PsvAlert $r) => $r->lat ? "https://www.google.com/maps?q={$r->lat},{$r->lng}" : null, true),
+                TextColumn::make('id')->label('Where')->formatStateUsing(fn () => 'View on map')->color('primary')
+                    ->url(fn (PsvAlert $r) => route('psv.alert.map', ['alert' => $r->id], false), true),
                 ...$extra,
             ])
             ->filters([SelectFilter::make('type')->options([PsvAlert::SPEEDING => 'Speeding', PsvAlert::OFF_ROUTE => 'Off route'])]);
