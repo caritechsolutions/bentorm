@@ -1,41 +1,39 @@
 # Terms of Use
 
-*Draft for review by Ride Coop's lawyer before publishing. Last updated: {{date}}.*
+*Last updated: {{date}}*
 
-These terms apply when you use the Ride Coop apps and website ("Ride Coop", "we") to book rides or deliveries, to drive, or to sell through the Ride Coop shop. Ride Coop is operated by Caritech Solutions Inc., Barbados.
+These terms apply when you use the Ride Coop apps and websites ("Ride Coop", "we"). Ride Coop is operated by Caritech Solutions Inc., Barbados. By using Ride Coop you agree to these terms.
 
 ## 1. Your account
-- You need a mobile number we can confirm with a code. Keep your phone and codes to yourself; you are responsible for what is done with your account.
+- You need a mobile number that we can confirm with a code. Keep your phone and your codes to yourself: you are responsible for what is done with your account.
 - You must be at least 18 to have an account.
-- You can delete your account at any time in the app (Menu → Delete account) or at {{delete_url}}.
+- You can delete your account at any time in the app or at {{delete_url}}.
 
-## 2. Rides and deliveries
-- Ride Coop connects riders and customers with independent drivers. The driver provides the ride or delivery.
-- The app shows an estimated fare before you book. The final fare is worked out from the distance and time of the trip, waiting time, tolls or extras shown in the app, and any surge pricing shown before you booked.
-- Cancelling after a driver is on the way may cost a cancellation fee, shown in the app before you cancel.
-- Before a ride starts you give the driver the PIN shown in your app. Never get into a car whose plate and driver don't match the app.
-- Riders and drivers may rate each other after a trip.
+## 2. The service
+- Ride Coop connects people with independent drivers, vehicle operators and stores. The ride, delivery or goods are provided by them.
+- Fares and prices are shown in the app before you confirm. The final fare for a ride depends on the distance and time of the trip and on any extras shown in the app.
+- Route, van and journey information is a guide. Times and availability can change and are not guaranteed.
+- Cancelling after a driver is on the way may carry a fee, which is shown in the app before you cancel.
 
 ## 3. Payment
-- You pay by card or cash, as you choose in the app. Card payments may be held when you book and charged when the trip ends.
-- Promo codes and ride credit have the conditions shown with them and have no cash value.
-- If you think a fare is wrong, contact us through Help in the app within 7 days.
+- You pay by card or cash, as you choose in the app. Card payments are handled by a licensed payment provider.
+- If you think a charge is wrong, contact us through Help in the app within 7 days.
 
 ## 4. Behaviour
-- Treat drivers, riders and store staff with respect. No violence, harassment, discrimination, damage, illegal items or illegal activity.
-- We may suspend or close accounts that break these terms or put others at risk.
+- Treat drivers, riders and staff with respect. No violence, harassment, discrimination, damage or illegal activity.
+- We may suspend or close an account that breaks these terms or puts other people at risk.
 
 ## 5. Drivers, fleets and stores
-- Drivers, fleet owners and stores also agree to the separate partner terms they accept when signing up, including keeping their documents valid and their vehicles safe and insured.
+- Drivers, fleet owners and stores are responsible for holding the licences, permits and insurance that their work requires, and for keeping their documents and vehicles in good order.
 
 ## 6. Safety
-- In an emergency call the police (211), ambulance (511) or fire service (311). The SOS button in the app alerts Ride Coop and shares your location, but does not replace emergency services.
+- In an emergency call the police (211), ambulance (511) or fire service (311). The safety features in the app do not replace the emergency services.
 
 ## 7. Liability
-- We work to keep the service available and accurate but can't promise it will always be. To the extent the law allows, our liability is limited to the amount you paid for the trip or order concerned.
+- We work to keep the service available and accurate but cannot promise that it always will be. To the extent that the law allows, our liability is limited to the amount you paid for the trip or order concerned.
 
 ## 8. Changes
-- We may update these terms. We will show the new date here and tell you in the app about important changes.
+- We may update these terms. The new date will be shown at the top of this page.
 
 ## 9. Law
 - These terms are governed by the laws of Barbados.

@@ -88,8 +88,8 @@ class AccountAndLegalTest extends TestCase
 
     public function test_terms_and_privacy_are_public_and_edited_in_admin(): void
     {
-        $this->get('/terms')->assertOk()->assertSee('Terms of Use')->assertSee('Draft for review')->assertSee(url('/account/delete'));
-        $this->get('/privacy')->assertOk()->assertSee('Privacy Policy')->assertSee('Data Protection Act');
+        $this->get('/terms')->assertOk()->assertSee('Terms of Use')->assertSee('governed by the laws of Barbados')->assertDontSee('Draft for review')->assertSee(url('/account/delete'));
+        $this->get('/privacy')->assertOk()->assertSee('Privacy Policy')->assertSee('Data Protection Act')->assertSee('We do not keep your card details')->assertSee('We do not sell your information');
         $this->getJson('/api/v1/config')->assertJsonPath('links.privacy', url('/privacy'));
 
         $this->actingAs($this->makeUser('admin'));
@@ -98,7 +98,12 @@ class AccountAndLegalTest extends TestCase
         Livewire::test(LegalSettings::class)
             ->fillForm(['contact_email' => 'privacy@ridecoop.net', 'terms' => "# Terms of Use\n\nOur final terms. <script>alert(1)</script>"])
             ->call('save')->assertHasNoFormErrors();
-        $this->get('/terms')->assertSee('Our final terms.')->assertDontSee('Draft for review')->assertDontSee('<script>alert(1)</script>', false);
+        $this->get('/terms')->assertSee('Our final terms.')->assertDontSee('governed by the laws of Barbados')->assertDontSee('<script>alert(1)</script>', false);
+
+        // The standard wording can be put back.
+        Livewire::test(LegalSettings::class)->callAction('standard')->assertFormSet(fn (array $d) => str_contains($d['terms'], 'governed by the laws of Barbados') && str_contains($d['privacy'], 'We do not keep your card details'))
+            ->call('save')->assertHasNoFormErrors();
+        $this->get('/terms')->assertSee('governed by the laws of Barbados')->assertDontSee('Our final terms.');
         $this->get('/privacy')->assertSee('privacy@ridecoop.net');
     }
 }

@@ -47,7 +47,7 @@ class LegalSettings extends Page
 
     public function form(Schema $schema): Schema
     {
-        $draft = fn (string $p) => LegalPages::isDraft($p) ? 'Draft text — have your lawyer check it, then Save to publish your version.' : 'Published.';
+        $draft = fn (string $p) => LegalPages::isDraft($p) ? 'Showing Ride Coop\'s standard text. Change it here if you wish, then Save to publish your version.' : 'Your own version is published.';
 
         return $schema->statePath('data')->components([
             Section::make('Contact')->schema([
@@ -69,7 +69,16 @@ class LegalSettings extends Page
     {
         return $schema->components([
             Form::make([EmbeddedSchema::make('form')])->id('form')->livewireSubmitHandler('save')
-                ->footer([Actions::make([Action::make('save')->label('Save and publish')->submit('save')])]),
+                ->footer([Actions::make([
+                    Action::make('save')->label('Save and publish')->submit('save'),
+                    // Puts Ride Coop's standard wording back in both boxes; nothing changes for the public until Save.
+                    Action::make('standard')->label('Load the standard text')->color('gray')->requiresConfirmation()
+                        ->modalDescription('Both boxes are filled with Ride Coop\'s standard Terms and Privacy Policy, replacing what is in them now. Nothing is published until you press Save and publish.')
+                        ->action(function () {
+                            $this->form->fill(['contact_email' => $this->data['contact_email'] ?? null, 'terms' => LegalPages::draft('terms'), 'privacy' => LegalPages::draft('privacy')]);
+                            Notification::make()->title('Standard text loaded. Check it, then Save and publish.')->success()->send();
+                        }),
+                ])]),
         ]);
     }
 

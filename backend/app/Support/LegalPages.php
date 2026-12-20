@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\AppSetting;
 use Illuminate\Support\Str;
 
-/** Terms and Privacy: Markdown edited in the admin panel (Settings → Legal pages); a draft is used until then. */
+/** Terms and Privacy: Markdown edited in the admin panel (Settings → Legal pages); Ride Coop's standard text is used until then. */
 final class LegalPages
 {
     public const PAGES = ['terms' => 'Terms of Use', 'privacy' => 'Privacy Policy'];
