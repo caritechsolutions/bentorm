@@ -82,14 +82,23 @@ jobs:
 
       - name: Check the manifest Google Play will read
         run: |
+          set -o pipefail
           # Play refuses a bundle whose manifest declares the same permission twice (libraries add their own).
           M=$(find build/app/intermediates -type f -name AndroidManifest.xml | grep -i release | grep -E "bundle_manifest|merged_manifests" | head -1)
           [ -n "$M" ] || { echo "::error::Merged manifest not found"; find build/app/intermediates -name AndroidManifest.xml | head -20; exit 1; }
           echo "manifest: $M"
-          grep -o '<uses-permission [^>]*' "$M" | sed 's/^/  /' | tee /tmp/perms.txt
-          DUP=$(grep -o 'android:name="[^"]*"' /tmp/perms.txt | sort | uniq -d)
-          if [ -n "$DUP" ]; then echo "::error::Declared more than once: $DUP"; exit 1; fi
-          echo "No permission is declared twice."
+          python3 - "$M" <<'PY' | tee /tmp/perms.txt
+          import sys, collections, xml.etree.ElementTree as ET
+          A = '{http://schemas.android.com/apk/res/android}'
+          seen = collections.Counter()
+          for e in ET.parse(sys.argv[1]).getroot().iter('uses-permission'):
+              name = e.get(A + 'name'); seen[name] += 1
+              print(' ', name, ' '.join(f"{k.replace(A, '')}={v}" for k, v in e.attrib.items() if k != A + 'name'))
+          twice = [n for n, c in seen.items() if c > 1]
+          if twice: print('::error::Declared more than once: ' + ', '.join(twice)); sys.exit(1)
+          if 'android.permission.ACCESS_BACKGROUND_LOCATION' in seen: print('::error::ACCESS_BACKGROUND_LOCATION is declared (the apps do not use it; Play would require a review)'); sys.exit(1)
+          print('No permission is declared twice; no background location.')
+          PY
 
       - name: Check signature
         run: |
