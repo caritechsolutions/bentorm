@@ -27,9 +27,12 @@ class ReviewLoginTest extends TestCase
         $this->withoutMiddleware([\Illuminate\Routing\Middleware\ThrottleRequests::class, \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class]);
     }
 
+    private ?User $admin = null;
+
     private function admin(): void
     {
-        $this->actingAs($this->makeUser('admin'));
+        $this->admin ??= $this->makeUser('admin');
+        $this->actingAs($this->admin, 'web');
         Filament::setCurrentPanel(Filament::getPanel('admin'));
     }
 
@@ -66,7 +69,7 @@ class ReviewLoginTest extends TestCase
         $this->assertSame([], app(ComplianceService::class)->canGoOnline($driver));
         $this->assertFalse(User::query()->where('phone', ReviewLogin::RIDER)->firstOrFail()->isDriver());
 
-        auth()->logout();
+        auth('web')->logout();
         foreach ([ReviewLogin::RIDER => 'rider', ReviewLogin::DRIVER => 'driver'] as $phone => $role) {
             $this->postJson('/api/v1/auth/otp/lookup', ['phone' => $phone])->assertOk()->assertJsonPath('registered', true);
             $this->postJson('/api/v1/auth/otp/request', ['phone' => $phone])->assertOk()->assertJsonPath('channels', [])->assertJsonMissingPath('code');
@@ -85,14 +88,14 @@ class ReviewLoginTest extends TestCase
         Livewire::test(ReviewLoginSettings::class)->fillForm(['enabled' => true])->call('save')->assertHasNoFormErrors();
         $this->assertSame(2, User::query()->whereIn('phone', [ReviewLogin::RIDER, ReviewLogin::DRIVER])->count());
         $this->assertSame($papers, $driver->driverProfile->documents()->count());
-        auth()->logout();
+        auth('web')->logout();
         $this->postJson('/api/v1/auth/otp/request', ['phone' => ReviewLogin::RIDER])->assertOk();
         $this->postJson('/api/v1/auth/otp/verify', ['phone' => ReviewLogin::RIDER, 'code' => '804217'])->assertOk();
 
         // Off: no sign-in, and the sessions are ended.
         $this->admin();
         Livewire::test(ReviewLoginSettings::class)->fillForm(['enabled' => false])->call('save');
-        auth()->logout();
+        auth('web')->logout();
         $this->assertSame(0, $driver->tokens()->count());
         $this->postJson('/api/v1/auth/otp/request', ['phone' => ReviewLogin::RIDER])->assertStatus(422);
         $this->postJson('/api/v1/auth/otp/verify', ['phone' => ReviewLogin::RIDER, 'code' => '804217'])->assertStatus(422);
