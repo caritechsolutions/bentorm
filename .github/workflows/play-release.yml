@@ -103,6 +103,15 @@ jobs:
           print('No permission is declared twice; no background location.')
           PY
 
+      - name: Check the Navigation SDK is in the bundle whole (driver)
+        if: matrix.app == 'driver'
+        run: |
+          # Shrinking renames the SDK's classes unless proguard-rules.pro keeps them, and then the map is blank.
+          rm -rf /tmp/dex && mkdir -p /tmp/dex && unzip -q -o build/app/outputs/bundle/release/app-release.aab 'base/dex/*' -d /tmp/dex
+          N=$(cat /tmp/dex/base/dex/*.dex | grep -a -o 'Lcom/google/android/libraries/navigation/[A-Za-z0-9_/$]*;' | sort -u | wc -l)
+          echo "Navigation SDK class names in the bundle: $N"
+          [ "$N" -ge 5000 ] || { echo "::error::The Navigation SDK's classes have been renamed or removed ($N found) - the driver map would be blank"; exit 1; }
+
       - name: Check signature
         run: |
           AAB=build/app/outputs/bundle/release/app-release.aab

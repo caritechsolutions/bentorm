@@ -2,7 +2,7 @@ name: ridecoop_driver
 description: Ride Coop driver app (Android, iOS).
 publish_to: none
 # Play needs a versionCode above the current Apptunix build — confirm before the first store upload.
-version: 2.0.0+101
+version: 2.0.0+102
 
 environment:
   sdk: ^3.9.0

@@ -53,11 +53,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (uploadKeystore.isNullOrEmpty()) "debug" else "upload")
-            // Code shrinking (R8) is off for now: with it on, the Navigation SDK's map view comes up blank in the
-            // release build (maps were fine in every debug build, which is not shrunk). To be turned back on with
-            // keep rules for the Navigation SDK once those are proven on a phone.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // Code shrinking (R8) is on, with the Navigation SDK kept whole (proguard-rules.pro says why).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
