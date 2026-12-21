@@ -80,6 +80,17 @@ jobs:
           flutter build appbundle --release --dart-define=API_BASE=$API_BASE $FIREBASE_DEFINES 2>&1 | tee /tmp/build.txt
           ls -la build/app/outputs/bundle/release/
 
+      - name: Check the manifest Google Play will read
+        run: |
+          # Play refuses a bundle whose manifest declares the same permission twice (libraries add their own).
+          M=$(find build/app/intermediates -type f -name AndroidManifest.xml | grep -i release | grep -E "bundle_manifest|merged_manifests" | head -1)
+          [ -n "$M" ] || { echo "::error::Merged manifest not found"; find build/app/intermediates -name AndroidManifest.xml | head -20; exit 1; }
+          echo "manifest: $M"
+          grep -o '<uses-permission [^>]*' "$M" | sed 's/^/  /' | tee /tmp/perms.txt
+          DUP=$(grep -o 'android:name="[^"]*"' /tmp/perms.txt | sort | uniq -d)
+          if [ -n "$DUP" ]; then echo "::error::Declared more than once: $DUP"; exit 1; fi
+          echo "No permission is declared twice."
+
       - name: Check signature
         run: |
           AAB=build/app/outputs/bundle/release/app-release.aab
@@ -92,7 +103,7 @@ jobs:
         if: failure()
         working-directory: .
         run: |
-          mkdir -p /tmp/ci && tail -c 200000 /tmp/build.txt > /tmp/ci/build.txt 2>/dev/null || true; cp /tmp/cert.txt /tmp/ci/ 2>/dev/null || true
+          mkdir -p /tmp/ci && tail -c 200000 /tmp/build.txt > /tmp/ci/build.txt 2>/dev/null || true; cp /tmp/cert.txt /tmp/perms.txt /tmp/ci/ 2>/dev/null || true
           cd /tmp/ci && git init -q && git checkout -q -b ci-logs-play-${{ matrix.app }}
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           echo "${GITHUB_SHA}" > sha.txt && git add -A && git commit -qm "Play build log for ${GITHUB_SHA}"
