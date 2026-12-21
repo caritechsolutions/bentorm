@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\SmsSender;
 use App\Jobs\SendOtpEmailJob;
 use App\Models\OtpCode;
+use App\Support\ReviewLogin;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,10 @@ class OtpService
      */
     public function request(string $phone, ?string $email = null): array
     {
+        if (ReviewLogin::isPhone($phone)) {
+            return $this->requestForReview($phone);
+        }
+
         $cooldown = (int) config('otp.resend_cooldown_seconds');
         $recent = OtpCode::query()->where('phone', $phone)->latest('id')->first();
         if ($recent && $recent->created_at->gt(now()->subSeconds($cooldown))) {
@@ -82,6 +87,10 @@ class OtpService
      */
     public function verify(string $phone, string $code, bool $consume = true): OtpCode
     {
+        if (ReviewLogin::isPhone($phone) && (! ReviewLogin::usable() || ReviewLogin::locked($phone))) {
+            throw ValidationException::withMessages(['code' => ['This number can\'t be used to sign in right now.']]);
+        }
+
         $otp = OtpCode::query()
             ->where('phone', $phone)
             ->whereNull('consumed_at')
@@ -98,6 +107,9 @@ class OtpService
 
         if (! Hash::check($code, $otp->code_hash)) {
             $otp->increment('attempts');
+            if (ReviewLogin::isPhone($phone)) {
+                ReviewLogin::failed($phone);
+            }
             throw ValidationException::withMessages(['code' => ['Incorrect code.']]);
         }
 
@@ -106,6 +118,32 @@ class OtpService
         }
 
         return $otp;
+    }
+
+    /**
+     * The app stores' review numbers (ReviewLogin): nothing is sent; the fixed code an admin set is what verify()
+     * will accept. Refused while the review login is off, has no code, or the number is locked after wrong codes.
+     *
+     * @return array{code: null, channels: list<string>}
+     */
+    private function requestForReview(string $phone): array
+    {
+        if (! ReviewLogin::usable()) {
+            throw ValidationException::withMessages(['phone' => ['This number can\'t be used to sign in.']]);
+        }
+        if (ReviewLogin::locked($phone)) {
+            throw ValidationException::withMessages(['phone' => ['Too many wrong codes. Try again in an hour.']]);
+        }
+
+        OtpCode::query()->where('phone', $phone)->whereNull('consumed_at')->delete();
+        OtpCode::query()->create([
+            'phone' => $phone,
+            'email' => null,
+            'code_hash' => ReviewLogin::codeHash(),
+            'expires_at' => now()->addMinutes((int) config('otp.ttl_minutes')),
+        ]);
+
+        return ['code' => null, 'channels' => []];
     }
 
     public function consume(OtpCode $otp): void
