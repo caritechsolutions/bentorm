@@ -90,12 +90,15 @@ jobs:
           python3 - "$M" <<'PY' | tee /tmp/perms.txt
           import sys, collections, xml.etree.ElementTree as ET
           A = '{http://schemas.android.com/apk/res/android}'
-          seen = collections.Counter()
-          for e in ET.parse(sys.argv[1]).getroot().iter('uses-permission'):
-              name = e.get(A + 'name'); seen[name] += 1
-              print(' ', name, ' '.join(f"{k.replace(A, '')}={v}" for k, v in e.attrib.items() if k != A + 'name'))
-          twice = [n for n, c in seen.items() if c > 1]
-          if twice: print('::error::Declared more than once: ' + ', '.join(twice)); sys.exit(1)
+          # Google Play treats <uses-permission> and <uses-permission-sdk-23> as the same thing: a permission may be
+          # declared once only, or every declaration must carry the same maxSdkVersion.
+          seen = collections.defaultdict(list)
+          for e in ET.parse(sys.argv[1]).getroot():
+              if e.tag in ('uses-permission', 'uses-permission-sdk-23'):
+                  seen[e.get(A + 'name')].append((e.tag, e.get(A + 'maxSdkVersion')))
+                  print(' ', e.tag, e.get(A + 'name'), e.get(A + 'maxSdkVersion') or '')
+          bad = [f"{n} {d}" for n, d in seen.items() if len(d) > 1]
+          if bad: print('::error::Declared more than once: ' + '; '.join(bad)); sys.exit(1)
           if 'android.permission.ACCESS_BACKGROUND_LOCATION' in seen: print('::error::ACCESS_BACKGROUND_LOCATION is declared (the apps do not use it; Play would require a review)'); sys.exit(1)
           print('No permission is declared twice; no background location.')
           PY
