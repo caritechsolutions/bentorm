@@ -52,6 +52,10 @@ jobs:
           [ -n "$GOOGLE_MAPS_API_KEY" ] || echo "::warning::GOOGLE_MAPS_API_KEY secret not set - maps will be blank"
           BID=$([ "${{ matrix.app }}" = rider ] && echo "$BUNDLE_RIDER" || echo "$BUNDLE_DRIVER")
           [ -n "$BID" ] || BID=$(grep -m1 'PRODUCT_BUNDLE_IDENTIFIER = net.ridecoop' ios/Runner.xcodeproj/project.pbxproj | sed -E 's/.*= ([^;]+);/\1/')
+          # Write the bundle id into the project itself (app target only - a command-line override would also rename the pods).
+          DEF=$(grep -m1 'PRODUCT_BUNDLE_IDENTIFIER = net.ridecoop' ios/Runner.xcodeproj/project.pbxproj | sed -E 's/.*= ([^;]+);/\1/')
+          if [ -n "$DEF" ] && [ "$DEF" != "$BID" ]; then sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = ${DEF//./\\.}/PRODUCT_BUNDLE_IDENTIFIER = $BID/g" ios/Runner.xcodeproj/project.pbxproj; fi
+          grep -c "PRODUCT_BUNDLE_IDENTIFIER = $BID" ios/Runner.xcodeproj/project.pbxproj
           echo "BUNDLE_ID=$BID" >> "$GITHUB_ENV"; echo "Bundle id: $BID"
 
       # Push: GoogleService-Info.plist for this app from a secret (never committed). Without it, push is off.
@@ -83,10 +87,10 @@ jobs:
           fi
           P8="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"; printf '%s' "$KEY_P8" > "$P8"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$P8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
-          flutter build ios --release --config-only --build-number=${{ github.run_number }} --dart-define=API_BASE=$API_BASE $FIREBASE_DEFINES
+          flutter build ios --release --config-only --no-codesign --build-number=${{ github.run_number }} --dart-define=API_BASE=$API_BASE $FIREBASE_DEFINES
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos \
             -archivePath "$RUNNER_TEMP/Runner.xcarchive" archive \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" "${AUTH[@]}" 2>&1 | tee -a /tmp/build.txt | grep -E "error|warning: .*sign|ARCHIVE" || true
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" 2>&1 | tee -a /tmp/build.txt | grep -E "error|warning: .*sign|ARCHIVE" || true
           test -d "$RUNNER_TEMP/Runner.xcarchive" || { echo "::error::Archive failed - see build log"; exit 1; }
           cat > "$RUNNER_TEMP/export.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
